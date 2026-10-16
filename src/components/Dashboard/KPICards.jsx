@@ -4,25 +4,25 @@ export default function KPICards({ summary }) {
       label: "Pendientes",
       value: summary?.pendingCount ?? 0,
       color: "amber",
-      bgColor: "bg-amber-50 dark:bg-amber-900/20",
-      textColor: "text-amber-700 dark:text-amber-400",
-      borderColor: "border-amber-200 dark:border-amber-800",
+      bgColor: "bg-amber-50",
+      textColor: "text-amber-700",
+      borderColor: "border-amber-200",
     },
     {
       label: "En proceso",
       value: summary?.inProgressCount ?? 0,
       color: "blue",
-      bgColor: "bg-blue-50 dark:bg-blue-900/20",
-      textColor: "text-blue-700 dark:text-blue-400",
-      borderColor: "border-blue-200 dark:border-blue-800",
+      bgColor: "bg-brand-muted",
+      textColor: "text-brand",
+      borderColor: "border-brand/30",
     },
     {
       label: "Atrasados",
       value: summary?.overdueCount ?? 0,
       color: "red",
-      bgColor: "bg-red-50 dark:bg-red-900/20",
-      textColor: "text-red-700 dark:text-red-400",
-      borderColor: "border-red-200 dark:border-red-800",
+      bgColor: "bg-destructive/5",
+      textColor: "text-destructive",
+      borderColor: "border-destructive/30",
     },
     {
       label: "Ingresos",
@@ -31,9 +31,9 @@ export default function KPICards({ summary }) {
         currency: "USD",
       }),
       color: "emerald",
-      bgColor: "bg-emerald-50 dark:bg-emerald-900/20",
-      textColor: "text-emerald-700 dark:text-emerald-400",
-      borderColor: "border-emerald-200 dark:border-emerald-800",
+      bgColor: "bg-emerald-50",
+      textColor: "text-emerald-700",
+      borderColor: "border-emerald-200",
     },
   ];
 
@@ -45,7 +45,7 @@ export default function KPICards({ summary }) {
           className={`rounded-xl border ${kpi.borderColor} ${kpi.bgColor} p-4`}
         >
           <div className="flex flex-col">
-            <span className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide mb-2">
+            <span className="text-sm font-medium text-muted-foreground mb-2">
               {kpi.label}
             </span>
             <span className={`text-3xl font-bold ${kpi.textColor}`}>

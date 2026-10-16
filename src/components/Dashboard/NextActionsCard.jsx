@@ -1,105 +1,139 @@
-import { useNavigate } from "react-router-dom";
-import { UserPlus, Car, FileText } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { UserPlus, Car, FileText, ChevronRight } from "lucide-react";
+
+const OVERDUE_DAYS = 7; // mismo umbral que la métrica "Atrasados"
 
 export default function NextActionsCard({ nextActions }) {
   const navigate = useNavigate();
+  const { subdomain } = useParams();
+  const go = (path) => navigate(`/${subdomain}/${path}`);
 
   if (!nextActions || nextActions.length === 0) {
+    const quick = [
+      {
+        label: "Nuevo cliente",
+        hint: "Registrar un cliente",
+        Icon: UserPlus,
+        path: "clientes?nuevo=1",
+      },
+      {
+        label: "Nuevo vehículo",
+        hint: "Asignarlo a un cliente",
+        Icon: Car,
+        path: "autos?nuevo=1",
+      },
+      {
+        label: "Facturas",
+        hint: "Ver y emitir facturas",
+        Icon: FileText,
+        path: "facturas",
+      },
+    ];
     return (
-      <div className="rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6">
-        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-4">
+      <div className="h-full rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <h3 className="mb-1 text-lg font-bold text-foreground">
           Acciones rápidas
         </h3>
-        <div className="space-y-3">
-          {/* Primary Actions */}
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              onClick={() => navigate("/clients")}
-              className="flex flex-col items-center justify-center gap-2 px-4 py-6 rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 hover:bg-blue-100 dark:hover:bg-blue-950/50 hover:border-blue-300 dark:hover:border-blue-700 transition-all duration-150"
-            >
-              <UserPlus className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-              <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
-                Añadir Cliente
-              </span>
-            </button>
-
-            <button
-              onClick={() => navigate("/cars")}
-              className="flex flex-col items-center justify-center gap-2 px-4 py-6 rounded-xl border-2 border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-150"
-            >
-              <Car className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-                Añadir Vehículo
-              </span>
-            </button>
-          </div>
-
-          {/* Secondary Action - Invoices */}
-          <button
-            onClick={() => navigate("/invoices")}
-            className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-lg border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-900 hover:bg-gray-100 dark:hover:bg-zinc-800 hover:border-gray-300 dark:hover:border-zinc-600 transition-all duration-150"
-          >
-            <FileText className="w-4 h-4 text-gray-600 dark:text-gray-400" />
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Ver Facturas
-            </span>
-          </button>
+        <p className="mb-4 text-sm text-muted-foreground">
+          No hay servicios pendientes por atender.
+        </p>
+        <div className="grid gap-2">
+          {quick.map((item, i) => {
+            const { label, hint, Icon, path } = item;
+            return (
+              <button
+                key={path}
+                onClick={() => go(path)}
+                className="pressable group flex items-center gap-3 rounded-xl border border-border px-4 py-3 text-left hover:border-brand/30 hover:bg-brand-muted/50"
+              >
+                <span
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${
+                    i === 0
+                      ? "bg-brand text-brand-foreground"
+                      : "bg-brand-muted text-brand"
+                  }`}
+                >
+                  <Icon size={18} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-foreground">
+                    {label}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {hint}
+                  </span>
+                </span>
+                <ChevronRight
+                  size={16}
+                  className="text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5"
+                />
+              </button>
+            );
+          })}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6">
-      <div className="flex items-center justify-between mb-5">
-        <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-          Acciones inmediatas
-        </h3>
-        <span className="text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-full">
-          {nextActions.length} {nextActions.length === 1 ? "servicio" : "servicios"}
-        </span>
+    <div className="h-full rounded-2xl border border-border bg-card p-5 sm:p-6">
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <h3 className="text-lg font-bold text-foreground">Por atender</h3>
+        <button
+          onClick={() => go("servicios?estado=pending")}
+          className="text-sm font-medium text-brand hover:underline underline-offset-4"
+        >
+          Ver pendientes
+        </button>
       </div>
 
-      <div className="space-y-2">
-        {nextActions.map((action) => (
-          <button
-            key={action.serviceId}
-            onClick={() => navigate(`/services`)}
-            className="w-full text-left px-4 py-3.5 rounded-lg border border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600 hover:shadow-sm transition-all duration-150"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="font-semibold text-gray-900 dark:text-white">
-                    {action.plateNumber}
+      <ul className="divide-y divide-border">
+        {nextActions.map((action) => {
+          const overdue = action.daysOpen > OVERDUE_DAYS;
+          return (
+            <li key={action.serviceId}>
+              <button
+                onClick={() =>
+                  go(
+                    `servicios?estado=pending&buscar=${encodeURIComponent(action.plateNumber || "")}`,
+                  )
+                }
+                className="group -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-3 text-left transition-colors duration-150 hover:bg-muted/60"
+              >
+                <span className="shrink-0 rounded-md border border-border bg-muted px-2 py-0.5 font-display text-sm font-bold tracking-wider">
+                  {action.plateNumber}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-foreground">
+                    {action.serviceName}
                   </span>
-                  <span className="text-gray-400">•</span>
-                  <span className="text-sm text-gray-600 dark:text-gray-300 truncate">
+                  <span className="block truncate text-xs text-muted-foreground">
                     {action.clientName}
                   </span>
-                </div>
-                <div className="text-sm text-gray-500 dark:text-gray-400">
-                  {action.serviceName}
-                </div>
-              </div>
-              <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-                <span
-                  className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
-                    action.status === "En progreso"
-                      ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
-                      : "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400"
-                  }`}
-                >
-                  {action.status}
                 </span>
-                <span className="text-xs text-gray-500 dark:text-gray-400">
-                  Hace {action.daysOpen} {action.daysOpen === 1 ? "día" : "días"}
+                <span className="shrink-0 text-right">
+                  <span
+                    className={`block text-xs font-semibold tabular-nums ${
+                      overdue ? "text-destructive" : "text-muted-foreground"
+                    }`}
+                  >
+                    {action.daysOpen} {action.daysOpen === 1 ? "día" : "días"}
+                  </span>
+                  <span
+                    className={`mt-0.5 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${
+                      action.status === "En progreso"
+                        ? "bg-brand-muted text-brand ring-brand/20"
+                        : "bg-amber-50 text-amber-800 ring-amber-600/20"
+                    }`}
+                  >
+                    {action.status}
+                  </span>
                 </span>
-              </div>
-            </div>
-          </button>
-        ))}
-      </div>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

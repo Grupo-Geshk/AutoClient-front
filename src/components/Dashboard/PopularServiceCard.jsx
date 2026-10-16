@@ -21,16 +21,16 @@ export default function PopularServiceCard() {
   }, [])
 
   return (
-    <div className="bg-white rounded-xl shadow-md border p-5 flex flex-col items-center justify-between">
+    <div className="bg-card rounded-xl shadow-md border p-5 flex flex-col items-center justify-between">
       {/* Ícono destacado */}
-      <div className="bg-violet-100 text-violet-600 p-3 rounded-lg">
+      <div className="bg-brand-muted text-brand p-3 rounded-lg">
         <Star className="h-5 w-5" />
       </div>
 
       {/* Texto */}
       <div className="flex flex-col text-center">
-        <span className="text-sm text-gray-500">Servicio más solicitado</span>
-        <h2 className="text-2xl font-semibold text-gray-800">
+        <span className="text-sm text-muted-foreground">Servicio más solicitado</span>
+        <h2 className="text-2xl font-semibold text-foreground">
           {service || "Cargando..."}
         </h2>
       </div>

@@ -1,14 +1,29 @@
-import { PieChart, Pie, Tooltip, ResponsiveContainer, Cell, Legend } from "recharts";
+import {
+  PieChart,
+  Pie,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
+  Legend,
+} from "recharts";
 
-const COLORS = ["#7C3AED","#06B6D4","#F59E0B","#10B981","#EF4444","#8B5CF6","#22D3EE"];
+const COLORS = [
+  "#7C3AED",
+  "#06B6D4",
+  "#F59E0B",
+  "#10B981",
+  "#EF4444",
+  "#8B5CF6",
+  "#22D3EE",
+];
 
-export default function ExamplePieChart({ range, data = [] }) {
+export default function ExamplePieChart({ data = [] }) {
   const hasData = Array.isArray(data) && data.length > 0;
 
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+        <h3 className="text-sm font-medium text-foreground">
           Servicios más solicitados
         </h3>
       </div>
@@ -26,7 +41,9 @@ export default function ExamplePieChart({ range, data = [] }) {
                 outerRadius={80}
                 label={(entry) => `${entry.name}: ${entry.value}`}
               >
-                {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                {data.map((_, i) => (
+                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                ))}
               </Pie>
               <Tooltip />
               <Legend />
@@ -35,9 +52,7 @@ export default function ExamplePieChart({ range, data = [] }) {
         ) : (
           <div className="h-full w-full grid place-items-center">
             <div className="text-center">
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Sin datos en este rango
-              </p>
+              <p className="text-xs text-muted-foreground">Sin datos en este rango</p>
             </div>
           </div>
         )}

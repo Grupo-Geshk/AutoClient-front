@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import DashboardHeader from "../components/Dashboard/DashboardHeader";
 import PrimarySummaryCards from "../components/Dashboard/PrimarySummaryCards";
 import SecondaryMetrics from "../components/Dashboard/SecondaryMetrics";
@@ -6,30 +7,63 @@ import MostRequestedServicesCard from "../components/Dashboard/MostRequestedServ
 import NextActionsCard from "../components/Dashboard/NextActionsCard";
 import DashboardSkeleton from "../components/Dashboard/DashboardSkeleton";
 import { getSummary } from "../api/dashboard";
+import { rangeFromParams } from "../components/Dashboard/dashboardRange";
 
 export default function Dashboard() {
-  const [range, setRange] = useState(null);
+  // Filtros en la URL: ?periodo=&desde=&hasta=&mecanico=
+  const [params, setParams] = useSearchParams();
+  const paramsKey = params.toString();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const range = useMemo(() => rangeFromParams(params), [paramsKey]);
+  const workerId = params.get("mecanico") || null;
+  const startMs = range.start.getTime();
+  const endMs = range.end.getTime();
   const [summary, setSummary] = useState(null);
+  const [prevSummary, setPrevSummary] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!range) return;
+    const s = new Date(startMs);
+    const e = new Date(endMs);
+    const fromUTC = new Date(
+      Date.UTC(s.getFullYear(), s.getMonth(), s.getDate(), 0, 0, 0, 0),
+    );
+    const toUTC = new Date(
+      Date.UTC(e.getFullYear(), e.getMonth(), e.getDate(), 23, 59, 59, 999),
+    );
 
-    const s = range.start;
-    const e = range.end;
-    const fromUTC = new Date(Date.UTC(s.getFullYear(), s.getMonth(), s.getDate(), 0, 0, 0, 0));
-    const toUTC = new Date(Date.UTC(e.getFullYear(), e.getMonth(), e.getDate(), 23, 59, 59, 999));
+    // Período anterior: misma duración, inmediatamente antes del rango actual.
+    // Si el rango se extiende al futuro (ej. "este mes" a mitad de mes), se
+    // compara solo la porción transcurrida contra la misma porción del
+    // período anterior — comparar contra el período completo sería engañoso.
+    // Con el histórico completo no hay período anterior contra qué comparar.
+    const isAllTime = range.granularity === "all";
+    const nowMs = Date.now();
+    const effectiveToMs = Math.min(toUTC.getTime(), nowMs);
+    const periodMs = Math.max(effectiveToMs - fromUTC.getTime(), 0);
+    const prevToUTC = new Date(fromUTC.getTime() - 1);
+    const prevFromUTC = new Date(prevToUTC.getTime() - periodMs);
 
     let alive = true;
     (async () => {
       try {
         setLoading(true);
         setError(null);
-        setSummary(null);
-        const { data } = await getSummary(fromUTC.toISOString(), toUTC.toISOString());
+        const [current, previous] = await Promise.all([
+          getSummary(fromUTC.toISOString(), toUTC.toISOString(), workerId),
+          // La comparativa es opcional: si falla, no bloquea el dashboard
+          isAllTime
+            ? Promise.resolve(null)
+            : getSummary(
+                prevFromUTC.toISOString(),
+                prevToUTC.toISOString(),
+                workerId,
+              ).catch(() => null),
+        ]);
         if (!alive) return;
-        setSummary(data);
+        setSummary(current.data);
+        setPrevSummary(previous?.data ?? null);
       } catch (err) {
         console.error("Dashboard error:", err);
         if (alive) {
@@ -43,71 +77,105 @@ export default function Dashboard() {
     return () => {
       alive = false;
     };
-  }, [range?.start?.getTime(), range?.end?.getTime()]);
+  }, [startMs, endMs, workerId, range.granularity]);
 
   // Check if all key metrics are zero
-  const hasActivity = summary && (
-    summary.completedCount > 0 ||
-    summary.pendingCount > 0 ||
-    summary.totalRevenue > 0
-  );
+  const hasActivity =
+    summary &&
+    (summary.completedCount > 0 ||
+      summary.pendingCount > 0 ||
+      summary.totalRevenue > 0);
 
   // Calculate workload percentage: completed / (completed + pending) * 100
   const workloadPercentage = summary
-    ? (summary.completedCount + summary.pendingCount) > 0
-      ? (summary.completedCount / (summary.completedCount + summary.pendingCount)) * 100
+    ? summary.completedCount + summary.pendingCount > 0
+      ? (summary.completedCount /
+          (summary.completedCount + summary.pendingCount)) *
+        100
       : 0
     : 0;
 
+  // Skeleton solo en la primera carga; en cambios de rango se conservan los
+  // datos anteriores atenuados (stale-while-revalidate)
+  const firstLoad = loading && !summary;
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-zinc-950">
+    <div>
       {/* Header Section - Context */}
-      <DashboardHeader onRangeChange={setRange} range={range} />
+      <DashboardHeader range={range} params={params} setParams={setParams} />
 
       {/* Main Content */}
-      <main className="mx-auto px-4 py-8 max-w-7xl">
-        {loading || !range ? (
+      <div className="mt-6">
+        {firstLoad ? (
           <DashboardSkeleton />
-        ) : error ? (
-          <div className="rounded-2xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-6 text-center">
-            <p className="text-red-700 dark:text-red-400">{error}</p>
-          </div>
-        ) : !hasActivity ? (
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-12 text-center">
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-              Sin actividad en el rango seleccionado
-            </h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              No se encontraron servicios ni ingresos en este período
-            </p>
+        ) : error && !summary ? (
+          <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+            <p className="text-destructive">{error}</p>
           </div>
         ) : (
-          <div className="space-y-8">
-            {/* PRIMARY SUMMARY - Most Important Business Information */}
-            <section>
-              <PrimarySummaryCards summary={summary} workloadPercentage={workloadPercentage} />
-            </section>
+          <div
+            className={`space-y-8 transition-opacity duration-200 ${
+              loading ? "opacity-50 pointer-events-none" : ""
+            }`}
+          >
+            {error && (
+              <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-center">
+                <p className="text-sm text-destructive">{error}</p>
+              </div>
+            )}
 
-            {/* SECONDARY METRICS - Supporting Context */}
-            <section>
-              <SecondaryMetrics summary={summary} />
-            </section>
+            {!hasActivity ? (
+              <>
+                {/* Sin actividad: mensaje + acciones rápidas siempre visibles */}
+                <div className="rounded-2xl border border-border bg-card p-12 text-center">
+                  <h3 className="text-lg font-medium text-foreground mb-2">
+                    Sin actividad en el rango seleccionado
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    No se encontraron servicios ni ingresos en este período
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  <section className="animate-enter" style={{ "--i": 1 }}>
+                    <NextActionsCard nextActions={summary?.nextActions} />
+                  </section>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* PRIMARY SUMMARY - Most Important Business Information */}
+                <section className="animate-enter" style={{ "--i": 2 }}>
+                  <PrimarySummaryCards
+                    summary={summary}
+                    prevSummary={prevSummary}
+                    workloadPercentage={workloadPercentage}
+                  />
+                </section>
 
-            {/* VISUALIZATION & OPERATIONAL DATA */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Distribution Analysis Visualization */}
-              <section>
-                <MostRequestedServicesCard topServices={summary.topServices} />
-              </section>
+                {/* SECONDARY METRICS - Supporting Context */}
+                <section className="animate-enter" style={{ "--i": 3 }}>
+                  <SecondaryMetrics summary={summary} />
+                </section>
 
-              {/* Immediate Actions - Operational Focus */}
-              <section>
-                <NextActionsCard nextActions={summary.nextActions} />
-              </section>
-            </div>
+                {/* VISUALIZATION & OPERATIONAL DATA */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {/* Distribution Analysis Visualization */}
+                  <section className="animate-enter" style={{ "--i": 4 }}>
+                    <MostRequestedServicesCard
+                      topServices={summary.topServices}
+                    />
+                  </section>
+
+                  {/* Immediate Actions - Operational Focus */}
+                  <section className="animate-enter" style={{ "--i": 5 }}>
+                    <NextActionsCard nextActions={summary.nextActions} />
+                  </section>
+                </div>
+              </>
+            )}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

@@ -1,40 +1,35 @@
-import DateRangeControls from "./DateRangeControls";
+import { useState } from "react";
+import DashboardFilters from "./DashboardFilters";
+import { formatHuman } from "./dashboardRange";
 
-export default function DashboardHeader({ onRangeChange, range }) {
-  const formatRangeText = () => {
-    if (!range) return "";
-    const start = range.start.toLocaleDateString("es-PA", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-    const end = range.end.toLocaleDateString("es-PA", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-    return `Mostrando datos del ${start} al ${end}`;
-  };
+export default function DashboardHeader({ range, params, setParams }) {
+  const [workers, setWorkers] = useState([]);
+  const workerId = params.get("mecanico");
+  const workerName = workerId ? workers.find((w) => String(w.id) === workerId)?.name : null;
+
+  const rangeText =
+    range.granularity === "all"
+      ? "Todo el historial"
+      : range.granularity === "day"
+        ? formatHuman(range.start)
+        : `Del ${formatHuman(range.start)} al ${formatHuman(range.end)}`;
 
   return (
-    <section className="bg-white/80 dark:bg-zinc-900/80 border-zinc-200 dark:border-zinc-800">
-      <div className="mx-auto px-4 py-4">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Resumen</h1>
-            {range ? (
-              <p className="text-sm text-zinc-500 font-thin">{formatRangeText()}</p>
-            ) : (
-              <p className="text-sm text-zinc-500 font-thin">
-                Selecciona un rango de fechas para ver el resumen
-              </p>
-            )}
-          </div>
-          <div className="md:min-w-[560px]">
-            <DateRangeControls onChange={onRangeChange} />
-          </div>
-        </div>
+    <section className="space-y-4">
+      <div>
+        {/* h2: el título de la página ("Inicio") ya está en el encabezado */}
+        <h2 className="text-xl md:text-2xl font-bold tracking-tight text-foreground">Resumen</h2>
+        <p key={rangeText + workerName} className="animate-fade text-sm text-muted-foreground">
+          {rangeText}
+          {workerName && (
+            <>
+              {", "}
+              <span className="font-semibold text-brand">{workerName}</span>
+            </>
+          )}
+        </p>
       </div>
+      <DashboardFilters params={params} setParams={setParams} range={range} onWorkers={setWorkers} />
     </section>
   );
 }
