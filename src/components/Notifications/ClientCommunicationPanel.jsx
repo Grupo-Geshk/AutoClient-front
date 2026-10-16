@@ -158,27 +158,27 @@ export default function ClientCommunicationPanel() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Type client name to search..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand/40"
                 disabled={isSending}
               />
               {isSearching && (
                 <div className="absolute right-3 top-2.5">
-                  <div className="animate-spin h-5 w-5 border-2 border-blue-500 border-t-transparent rounded-full"></div>
+                  <div className="animate-spin h-5 w-5 border-2 border-brand border-t-transparent rounded-full"></div>
                 </div>
               )}
             </div>
 
             {/* Search Results */}
             {searchResults.length > 0 && (
-              <div className="border border-gray-300 rounded-md max-h-48 overflow-y-auto">
+              <div className="border border-border rounded-md max-h-48 overflow-y-auto">
                 {searchResults.map((client) => (
                   <button
                     key={client.id}
                     onClick={() => handleSelectClient(client)}
-                    className="w-full px-3 py-2 text-left hover:bg-gray-100 border-b border-gray-200 last:border-b-0"
+                    className="w-full px-3 py-2 text-left hover:bg-muted border-b border-border last:border-b-0"
                   >
                     <div className="font-medium">{client.name}</div>
-                    <div className="text-sm text-gray-600">{client.email || "No email"}</div>
+                    <div className="text-sm text-muted-foreground">{client.email || "No email"}</div>
                   </button>
                 ))}
               </div>
@@ -187,11 +187,11 @@ export default function ClientCommunicationPanel() {
 
           {/* Selected Client */}
           {selectedClient && (
-            <div className="p-3 bg-blue-50 rounded-md border border-blue-200">
+            <div className="p-3 bg-brand-muted rounded-md border border-brand/30">
               <div className="flex justify-between items-start">
                 <div>
-                  <div className="font-medium text-blue-900">Selected: {selectedClient.name}</div>
-                  <div className="text-sm text-blue-700">{selectedClient.phone}</div>
+                  <div className="font-medium text-brand">Selected: {selectedClient.name}</div>
+                  <div className="text-sm text-brand">{selectedClient.phone}</div>
                 </div>
                 <button
                   onClick={() => {
@@ -201,7 +201,7 @@ export default function ClientCommunicationPanel() {
                     setPartsDescription("");
                     setMessage(null);
                   }}
-                  className="text-blue-600 hover:text-blue-800 text-sm"
+                  className="text-brand hover:text-brand/75 text-sm"
                 >
                   Clear
                 </button>
@@ -212,7 +212,7 @@ export default function ClientCommunicationPanel() {
           {/* Email Input */}
           <div className="space-y-2">
             <label htmlFor="email-input" className="text-sm font-medium">
-              Email Address {!selectedClient?.email && <span className="text-red-500">*</span>}
+              Email Address {!selectedClient?.email && <span className="text-destructive">*</span>}
             </label>
             <input
               id="email-input"
@@ -220,7 +220,7 @@ export default function ClientCommunicationPanel() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="client@example.com"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand/40"
               disabled={!selectedClient || isSending}
             />
             {selectedClient && !selectedClient.email && (
@@ -230,15 +230,15 @@ export default function ClientCommunicationPanel() {
 
           {/* Template Selector */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">Message Template <span className="text-red-500">*</span></label>
+            <label className="text-sm font-medium">Message Template <span className="text-destructive">*</span></label>
             <div className="space-y-2">
               {TEMPLATE_OPTIONS.map((template) => (
                 <label
                   key={template.value}
                   className={`flex items-start p-3 border rounded-md cursor-pointer transition-colors ${
                     selectedTemplate === template.value
-                      ? "border-blue-500 bg-blue-50"
-                      : "border-gray-300 hover:border-gray-400"
+                      ? "border-brand bg-brand-muted"
+                      : "border-border hover:border-muted-foreground/40"
                   }`}
                 >
                   <input
@@ -252,7 +252,7 @@ export default function ClientCommunicationPanel() {
                   />
                   <div className="flex-1">
                     <div className="font-medium">{template.label}</div>
-                    <div className="text-sm text-gray-600">{template.description}</div>
+                    <div className="text-sm text-muted-foreground">{template.description}</div>
                   </div>
                 </label>
               ))}
@@ -271,7 +271,7 @@ export default function ClientCommunicationPanel() {
                 onChange={(e) => setPartsDescription(e.target.value)}
                 placeholder="e.g., Front brake pads, Air filter"
                 rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand/40"
                 disabled={isSending}
               />
             </div>
@@ -283,7 +283,7 @@ export default function ClientCommunicationPanel() {
               className={`p-3 rounded-md ${
                 message.type === "success"
                   ? "bg-green-50 text-green-800 border border-green-200"
-                  : "bg-red-50 text-red-800 border border-red-200"
+                  : "bg-destructive/5 text-destructive border border-destructive/30"
               }`}
             >
               {message.text}
@@ -296,8 +296,8 @@ export default function ClientCommunicationPanel() {
             disabled={!selectedClient || !selectedTemplate || !email.trim() || isSending}
             className={`w-full py-2 px-4 rounded-md font-medium transition-colors ${
               !selectedClient || !selectedTemplate || !email.trim() || isSending
-                ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                : "bg-blue-600 text-white hover:bg-blue-700"
+                ? "bg-border text-muted-foreground cursor-not-allowed"
+                : "bg-brand text-white hover:bg-brand/90"
             }`}
           >
             {isSending ? "Sending..." : "Send Email"}
@@ -314,27 +314,27 @@ export default function ClientCommunicationPanel() {
         </CardHeader>
         <CardContent>
           {isLoadingLogs ? (
-            <div className="text-center py-8 text-gray-500">Loading history...</div>
+            <div className="text-center py-8 text-muted-foreground">Loading history...</div>
           ) : logs.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">No send history available</div>
+            <div className="text-center py-8 text-muted-foreground">No send history available</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-gray-50 border-b">
+                <thead className="bg-muted/50 border-b">
                   <tr>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700">Date</th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700">Email</th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700">Template</th>
-                    <th className="px-4 py-2 text-left font-medium text-gray-700">Status</th>
+                    <th className="px-4 py-2 text-left font-medium text-foreground/80">Date</th>
+                    <th className="px-4 py-2 text-left font-medium text-foreground/80">Email</th>
+                    <th className="px-4 py-2 text-left font-medium text-foreground/80">Template</th>
+                    <th className="px-4 py-2 text-left font-medium text-foreground/80">Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {logs.map((log) => (
-                    <tr key={log.id} className="border-b hover:bg-gray-50">
+                    <tr key={log.id} className="border-b hover:bg-muted/50">
                       <td className="px-4 py-2">{formatDate(log.sentAt)}</td>
                       <td className="px-4 py-2">{log.email}</td>
                       <td className="px-4 py-2">
-                        <span className="inline-block px-2 py-1 text-xs bg-gray-100 rounded">
+                        <span className="inline-block px-2 py-1 text-xs bg-muted rounded">
                           {log.templateType}
                         </span>
                       </td>
@@ -352,7 +352,7 @@ export default function ClientCommunicationPanel() {
                           </span>
                         ) : (
                           <span
-                            className="inline-flex items-center text-red-700 cursor-help"
+                            className="inline-flex items-center text-destructive cursor-help"
                             title={log.errorMessage || "Failed to send"}
                           >
                             <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">

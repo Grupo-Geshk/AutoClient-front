@@ -149,7 +149,7 @@ export default function ManualTab() {
           {/* Client Search */}
           <div className="space-y-2">
             <label htmlFor="client-search" className="text-sm font-medium">
-              Buscar Cliente <span className="text-red-500">*</span>
+              Buscar Cliente <span className="text-destructive">*</span>
             </label>
             <div className="relative">
               <input
@@ -158,27 +158,27 @@ export default function ManualTab() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Escribe el nombre del cliente para buscar..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand/40"
                 disabled={isSending}
               />
               {isSearching && (
                 <div className="absolute right-3 top-2.5">
-                  <div className="animate-spin h-5 w-5 border-2 border-blue-500 border-t-transparent rounded-full"></div>
+                  <div className="animate-spin h-5 w-5 border-2 border-brand border-t-transparent rounded-full"></div>
                 </div>
               )}
             </div>
 
             {/* Search Results Dropdown */}
             {searchResults.length > 0 && (
-              <div className="border border-gray-300 rounded-md max-h-48 overflow-y-auto shadow-lg bg-white z-10">
+              <div className="border border-border rounded-md max-h-48 overflow-y-auto shadow-lg bg-card z-10">
                 {searchResults.map((client) => (
                   <button
                     key={client.id}
                     onClick={() => handleSelectClient(client)}
-                    className="w-full px-3 py-2 text-left hover:bg-gray-100 border-b border-gray-200 last:border-b-0 transition-colors"
+                    className="w-full px-3 py-2 text-left hover:bg-muted border-b border-border last:border-b-0 transition-colors"
                   >
                     <div className="font-medium">{client.name}</div>
-                    <div className="text-sm text-gray-600">
+                    <div className="text-sm text-muted-foreground">
                       {client.email || <span className="text-amber-600">Sin correo registrado</span>}
                     </div>
                   </button>
@@ -189,12 +189,12 @@ export default function ManualTab() {
 
           {/* Selected Client Display */}
           {selectedClient && (
-            <div className="p-3 bg-blue-50 rounded-md border border-blue-200">
+            <div className="p-3 bg-brand-muted rounded-md border border-brand/30">
               <div className="flex justify-between items-start">
                 <div>
-                  <div className="font-medium text-blue-900">Seleccionado: {selectedClient.name}</div>
+                  <div className="font-medium text-brand">Seleccionado: {selectedClient.name}</div>
                   {selectedClient.phone && (
-                    <div className="text-sm text-blue-700">{selectedClient.phone}</div>
+                    <div className="text-sm text-brand">{selectedClient.phone}</div>
                   )}
                 </div>
                 <button
@@ -206,7 +206,7 @@ export default function ManualTab() {
                     setMessage(null);
                     setEmailError("");
                   }}
-                  className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                  className="text-brand hover:text-brand/75 text-sm font-medium"
                   disabled={isSending}
                 >
                   Limpiar
@@ -218,7 +218,7 @@ export default function ManualTab() {
           {/* Email Input */}
           <div className="space-y-2">
             <label htmlFor="email-input" className="text-sm font-medium">
-              Correo Electrónico <span className="text-red-500">*</span>
+              Correo Electrónico <span className="text-destructive">*</span>
             </label>
             <input
               id="email-input"
@@ -228,13 +228,13 @@ export default function ManualTab() {
               placeholder="cliente@ejemplo.com"
               className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
                 emailError
-                  ? "border-red-500 focus:ring-red-500"
-                  : "border-gray-300 focus:ring-blue-500"
+                  ? "border-destructive focus:ring-destructive/40"
+                  : "border-border focus:ring-brand/40"
               }`}
               disabled={!selectedClient || isSending}
             />
             {emailError && (
-              <p className="text-sm text-red-600">{emailError}</p>
+              <p className="text-sm text-destructive">{emailError}</p>
             )}
             {selectedClient && !selectedClient.email && !emailError && (
               <p className="text-sm text-amber-600">
@@ -246,7 +246,7 @@ export default function ManualTab() {
           {/* Template Selector */}
           <div className="space-y-2">
             <label className="text-sm font-medium">
-              Plantilla de Mensaje <span className="text-red-500">*</span>
+              Plantilla de Mensaje <span className="text-destructive">*</span>
             </label>
             <div className="space-y-2">
               {TEMPLATE_OPTIONS.map((template) => (
@@ -254,8 +254,8 @@ export default function ManualTab() {
                   key={template.value}
                   className={`flex items-start p-3 border rounded-md cursor-pointer transition-colors ${
                     selectedTemplate === template.value
-                      ? "border-blue-500 bg-blue-50"
-                      : "border-gray-300 hover:border-gray-400"
+                      ? "border-brand bg-brand-muted"
+                      : "border-border hover:border-muted-foreground/40"
                   } ${!selectedClient || isSending ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
                   <input
@@ -269,7 +269,7 @@ export default function ManualTab() {
                   />
                   <div className="flex-1">
                     <div className="font-medium">{template.label}</div>
-                    <div className="text-sm text-gray-600">{template.description}</div>
+                    <div className="text-sm text-muted-foreground">{template.description}</div>
                   </div>
                 </label>
               ))}
@@ -280,7 +280,7 @@ export default function ManualTab() {
           {selectedTemplate === "PartsNeeded" && (
             <div className="space-y-2">
               <label htmlFor="parts-description" className="text-sm font-medium">
-                Descripción de Repuestos <span className="text-gray-500">(opcional)</span>
+                Descripción de Repuestos <span className="text-muted-foreground">(opcional)</span>
               </label>
               <textarea
                 id="parts-description"
@@ -288,7 +288,7 @@ export default function ManualTab() {
                 onChange={(e) => setPartsDescription(e.target.value)}
                 placeholder="ej., Pastillas de freno delanteras, Filtro de aire"
                 rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand/40"
                 disabled={isSending}
               />
             </div>
@@ -300,7 +300,7 @@ export default function ManualTab() {
               className={`p-3 rounded-md ${
                 message.type === "success"
                   ? "bg-green-50 text-green-800 border border-green-200"
-                  : "bg-red-50 text-red-800 border border-red-200"
+                  : "bg-destructive/5 text-destructive border border-destructive/30"
               }`}
             >
               {message.text}
@@ -313,8 +313,8 @@ export default function ManualTab() {
             disabled={!isFormValid || isSending}
             className={`w-full py-2 px-4 rounded-md font-medium transition-colors ${
               !isFormValid || isSending
-                ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                : "bg-blue-600 text-white hover:bg-blue-700"
+                ? "bg-border text-muted-foreground cursor-not-allowed"
+                : "bg-brand text-white hover:bg-brand/90"
             }`}
           >
             {isSending ? "Enviando..." : "Enviar Correo"}

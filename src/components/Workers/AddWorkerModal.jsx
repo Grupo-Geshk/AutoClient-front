@@ -2,6 +2,8 @@
 import { useState, useEffect } from "react";
 import { createWorker } from "@/api/worker";
 import { toast } from "react-toastify";
+import Modal from "@/components/ui/Modal";
+import { modalStyles } from "@/components/ui/modalStyles";
 
 const PREDEFINED_ROLES = [
   { value: "Mechanic", label: "Mecánico" },
@@ -178,172 +180,142 @@ export default function AddWorkerModal({ isOpen, onClose, onWorkerAdded }) {
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden animate-fadeIn flex flex-col max-h-screen sm:max-h-[90vh]"
-      >
-        {/* Fixed Header */}
-        <div className="bg-gradient-to-r from-violet-600 to-violet-700 px-6 py-5 flex-shrink-0">
-          <h2 id="modal-title" className="text-2xl font-bold text-white">
-            Nuevo Trabajador
-          </h2>
-          <p className="text-violet-100 text-sm mt-1">
-            Complete la información del nuevo miembro del equipo
-          </p>
-        </div>
-
-        {/* Scrollable Content Area */}
-        <div className="flex-1 overflow-y-auto overscroll-contain">
-          <form id="worker-form" onSubmit={handleSubmit} className="p-6 pb-0">
-            {/* Personal Information Section */}
-            <div className="mb-6">
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3 flex items-center gap-2">
-                <span className="w-1 h-4 bg-violet-600 rounded"></span>
-                Información Personal
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:col-span-2">
-                  <InputField
-                    label="Nombre completo"
-                    name="name"
-                    value={form.name}
-                    onChange={handleChange}
-                    onBlur={() => handleBlur("name")}
-                    error={touched.name && errors.name}
-                    required
-                    placeholder="Ej: Juan Pérez"
-                    autoFocus
-                  />
-                </div>
-                <InputField
-                  label="Cédula"
-                  name="cedula"
-                  value={form.cedula}
-                  onChange={handleChange}
-                  onBlur={() => handleBlur("cedula")}
-                  error={touched.cedula && errors.cedula}
-                  placeholder="Ej: 8-123-4567"
-                  helperText="Opcional. Formato: N-NNN-NNNN"
-                />
-                <div></div>
-              </div>
-            </div>
-
-            {/* Contact Information Section */}
-            <div className="mb-6">
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3 flex items-center gap-2">
-                <span className="w-1 h-4 bg-violet-600 rounded"></span>
-                Información de Contacto
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputField
-                  label="Teléfono"
-                  name="phone"
-                  type="tel"
-                  value={form.phone}
-                  onChange={handleChange}
-                  onBlur={() => handleBlur("phone")}
-                  error={touched.phone && errors.phone}
-                  required
-                  placeholder="Ej: 6123-4567"
-                  helperText="Formato: NNNN-NNNN"
-                />
-                <InputField
-                  label="Correo electrónico"
-                  name="email"
-                  type="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  onBlur={() => handleBlur("email")}
-                  error={touched.email && errors.email}
-                  placeholder="Ej: juan@ejemplo.com"
-                  helperText="Opcional"
-                />
-              </div>
-            </div>
-
-            {/* Role/Position Section */}
-            <div className="mb-6">
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3 flex items-center gap-2">
-                <span className="w-1 h-4 bg-violet-600 rounded"></span>
-                Cargo y Función
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <SelectField
-                  label="Rol"
-                  name="role"
-                  value={form.role}
-                  onChange={handleChange}
-                  onBlur={() => handleBlur("role")}
-                  error={touched.role && errors.role}
-                  required
-                  options={PREDEFINED_ROLES}
-                />
-                {isCustomRole && (
-                  <InputField
-                    label="Rol personalizado"
-                    name="customRole"
-                    value={form.customRole}
-                    onChange={handleChange}
-                    onBlur={() => handleBlur("role")}
-                    error={touched.role && errors.role}
-                    required
-                    placeholder="Especifique el rol"
-                  />
-                )}
-              </div>
-            </div>
-
-            {/* Spacer to ensure last field is visible above sticky footer */}
-            <div className="h-6"></div>
-          </form>
-        </div>
-
-        {/* Fixed Footer */}
-        <div className="flex-shrink-0 border-t border-gray-200 bg-white px-6 py-4 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={loading}
-            className="px-5 py-2.5 rounded-xl text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
-          >
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      size="lg"
+      closeOnBackdrop={false}
+      title="Nuevo trabajador"
+      description="Completa la información del nuevo miembro del equipo."
+      footer={
+        <>
+          <button type="button" onClick={onClose} disabled={loading} className={modalStyles.secondary}>
             Cancelar
           </button>
-          <button
-            type="submit"
-            form="worker-form"
-            disabled={loading}
-            className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-violet-600 to-violet-700 hover:from-violet-700 hover:to-violet-800 transition-all disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-violet-500 shadow-lg shadow-violet-500/30 flex items-center gap-2"
-          >
+          <button type="submit" form="worker-form" disabled={loading} className={modalStyles.primary}>
             {loading ? (
               <>
                 <Spinner />
-                <span>Guardando...</span>
+                <span>Guardando…</span>
               </>
             ) : (
               <>
                 <SaveIcon />
-                <span>Guardar Trabajador</span>
+                <span>Guardar trabajador</span>
               </>
             )}
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <form id="worker-form" onSubmit={handleSubmit} className="space-y-6">
+        {/* Personal Information Section */}
+        <section>
+          <SectionTitle>Información personal</SectionTitle>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2">
+              <InputField
+                label="Nombre completo"
+                name="name"
+                value={form.name}
+                onChange={handleChange}
+                onBlur={() => handleBlur("name")}
+                error={touched.name && errors.name}
+                required
+                placeholder="Ej: Juan Pérez"
+                autoFocus
+              />
+            </div>
+            <InputField
+              label="Cédula"
+              name="cedula"
+              value={form.cedula}
+              onChange={handleChange}
+              onBlur={() => handleBlur("cedula")}
+              error={touched.cedula && errors.cedula}
+              placeholder="Ej: 8-123-4567"
+              helperText="Opcional. Formato: N-NNN-NNNN"
+            />
+          </div>
+        </section>
+
+        {/* Contact Information Section */}
+        <section>
+          <SectionTitle>Información de contacto</SectionTitle>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <InputField
+              label="Teléfono"
+              name="phone"
+              type="tel"
+              value={form.phone}
+              onChange={handleChange}
+              onBlur={() => handleBlur("phone")}
+              error={touched.phone && errors.phone}
+              required
+              placeholder="Ej: 6123-4567"
+              helperText="Formato: NNNN-NNNN"
+            />
+            <InputField
+              label="Correo electrónico"
+              name="email"
+              type="email"
+              value={form.email}
+              onChange={handleChange}
+              onBlur={() => handleBlur("email")}
+              error={touched.email && errors.email}
+              placeholder="Ej: juan@ejemplo.com"
+              helperText="Opcional"
+            />
+          </div>
+        </section>
+
+        {/* Role/Position Section */}
+        <section>
+          <SectionTitle>Cargo y función</SectionTitle>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <SelectField
+              label="Rol"
+              name="role"
+              value={form.role}
+              onChange={handleChange}
+              onBlur={() => handleBlur("role")}
+              error={touched.role && errors.role}
+              required
+              options={PREDEFINED_ROLES}
+            />
+            {isCustomRole && (
+              <InputField
+                label="Rol personalizado"
+                name="customRole"
+                value={form.customRole}
+                onChange={handleChange}
+                onBlur={() => handleBlur("role")}
+                error={touched.role && errors.role}
+                required
+                placeholder="Especifique el rol"
+              />
+            )}
+          </div>
+        </section>
+
+      </form>
+    </Modal>
   );
 }
 
 /* ========== UI Components ========== */
+
+const ERROR_CLASS = "border-destructive/60 bg-destructive/5 focus:border-destructive focus:ring-destructive/20";
+
+function SectionTitle({ children }) {
+  return (
+    <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-foreground">
+      <span className="h-3.5 w-1 rounded-full bg-signal" />
+      {children}
+    </h3>
+  );
+}
 
 function InputField({
   label,
@@ -360,9 +332,9 @@ function InputField({
 }) {
   return (
     <label className="block">
-      <span className="text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
+      <span className={`${modalStyles.label} flex items-center gap-1`}>
         {label}
-        {required && <span className="text-red-500" aria-label="required">*</span>}
+        {required && <span className="text-destructive" aria-hidden="true">*</span>}
       </span>
       <input
         type={type}
@@ -376,20 +348,16 @@ function InputField({
         aria-required={required}
         aria-invalid={!!error}
         aria-describedby={error ? `${name}-error` : helperText ? `${name}-helper` : undefined}
-        className={`mt-1 w-full border rounded-xl px-3.5 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 ${
-          error
-            ? "border-red-300 focus:border-red-500 focus:ring-red-200 bg-red-50"
-            : "border-gray-300 focus:border-violet-500 focus:ring-violet-200"
-        }`}
+        className={`mt-1.5 ${modalStyles.input} ${error ? ERROR_CLASS : ""}`}
       />
       {error && (
-        <p id={`${name}-error`} className="mt-1.5 text-xs text-red-600 flex items-center gap-1" role="alert">
+        <p id={`${name}-error`} className="animate-fade mt-1.5 text-xs text-destructive flex items-center gap-1" role="alert">
           <ErrorIcon />
           {error}
         </p>
       )}
       {!error && helperText && (
-        <p id={`${name}-helper`} className="mt-1.5 text-xs text-gray-500">
+        <p id={`${name}-helper`} className="mt-1.5 text-xs text-muted-foreground">
           {helperText}
         </p>
       )}
@@ -409,9 +377,9 @@ function SelectField({
 }) {
   return (
     <label className="block">
-      <span className="text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
+      <span className={`${modalStyles.label} flex items-center gap-1`}>
         {label}
-        {required && <span className="text-red-500" aria-label="required">*</span>}
+        {required && <span className="text-destructive" aria-hidden="true">*</span>}
       </span>
       <select
         name={name}
@@ -422,11 +390,7 @@ function SelectField({
         aria-required={required}
         aria-invalid={!!error}
         aria-describedby={error ? `${name}-error` : undefined}
-        className={`mt-1 w-full border rounded-xl px-3.5 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 bg-white ${
-          error
-            ? "border-red-300 focus:border-red-500 focus:ring-red-200"
-            : "border-gray-300 focus:border-violet-500 focus:ring-violet-200"
-        }`}
+        className={`mt-1.5 ${modalStyles.input} ${error ? ERROR_CLASS : ""}`}
       >
         <option value="">Seleccionar rol...</option>
         {options.map((option) => (
@@ -436,7 +400,7 @@ function SelectField({
         ))}
       </select>
       {error && (
-        <p id={`${name}-error`} className="mt-1.5 text-xs text-red-600 flex items-center gap-1" role="alert">
+        <p id={`${name}-error`} className="animate-fade mt-1.5 text-xs text-destructive flex items-center gap-1" role="alert">
           <ErrorIcon />
           {error}
         </p>

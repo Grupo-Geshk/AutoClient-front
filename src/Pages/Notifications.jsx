@@ -4,57 +4,50 @@ import AutomationsTab from "../components/Notifications/AutomationsTab";
 import ManualTab from "../components/Notifications/ManualTab";
 import HistoryTab from "../components/Notifications/HistoryTab";
 
+const TABS = [
+  { value: "manual", label: "Manual" },
+  { value: "automations", label: "Automatizaciones" },
+  { value: "history", label: "Historial" },
+];
+
 export default function NotificationsPage() {
   const [activeTab, setActiveTab] = useState("manual");
 
   return (
-    <section className="p-4 md:p-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl md:text-3xl font-semibold text-gray-900 mb-2">Notificaciones</h1>
-        <p className="text-sm text-gray-600">
+    <section className="max-w-7xl mx-auto">
+      {/* El título lo pone AppLayout */}
+      <div className="mb-5">
+        <p className="text-sm text-muted-foreground">
           Gestiona las comunicaciones por correo electrónico con clientes
         </p>
       </div>
 
-      {/* Tab Navigation */}
-      <div className="flex border-b border-gray-200 mb-6 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab("automations")}
-          className={`px-4 py-2 font-medium transition-colors border-b-2 whitespace-nowrap ${
-            activeTab === "automations"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-gray-600 hover:text-gray-800"
-          }`}
-        >
-          Automatizaciones
-        </button>
-        <button
-          onClick={() => setActiveTab("manual")}
-          className={`px-4 py-2 font-medium transition-colors border-b-2 whitespace-nowrap ${
-            activeTab === "manual"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-gray-600 hover:text-gray-800"
-          }`}
-        >
-          Manual
-        </button>
-        <button
-          onClick={() => setActiveTab("history")}
-          className={`px-4 py-2 font-medium transition-colors border-b-2 whitespace-nowrap ${
-            activeTab === "history"
-              ? "border-blue-600 text-blue-600"
-              : "border-transparent text-gray-600 hover:text-gray-800"
-          }`}
-        >
-          Historial
-        </button>
+      {/* Pestañas: mismo control segmentado que Servicios */}
+      <div role="tablist" aria-label="Secciones de notificaciones" className="mb-6 inline-flex max-w-full overflow-x-auto rounded-lg bg-muted p-1">
+        {TABS.map((t) => {
+          const active = activeTab === t.value;
+          return (
+            <button
+              key={t.value}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(t.value)}
+              className={`pressable whitespace-nowrap rounded-md px-4 h-9 text-sm font-semibold ${
+                active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Tab Content */}
-      {activeTab === "automations" && <AutomationsTab />}
-      {activeTab === "manual" && <ManualTab />}
-      {activeTab === "history" && <HistoryTab />}
+      {/* key: cada pestaña entra con la misma animación que las secciones */}
+      <div key={activeTab} className="animate-enter" role="tabpanel">
+        {activeTab === "automations" && <AutomationsTab />}
+        {activeTab === "manual" && <ManualTab />}
+        {activeTab === "history" && <HistoryTab />}
+      </div>
     </section>
   );
 }

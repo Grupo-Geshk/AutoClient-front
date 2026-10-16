@@ -69,8 +69,8 @@ export default function AutomationsTab() {
 
   if (isLoading) {
     return (
-      <div className="text-center py-12 text-gray-500">
-        <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+      <div className="text-center py-12 text-muted-foreground">
+        <div className="animate-spin h-8 w-8 border-4 border-brand border-t-transparent rounded-full mx-auto mb-4"></div>
         Cargando configuración de automatizaciones...
       </div>
     );
@@ -87,7 +87,7 @@ export default function AutomationsTab() {
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Enable/Disable Toggle */}
-          <div className="flex items-start space-x-3 p-4 border border-gray-200 rounded-lg">
+          <div className="flex items-start space-x-3 p-4 border border-border rounded-lg">
             <div className="flex items-center h-5">
               <input
                 id="delivery-toggle"
@@ -95,17 +95,17 @@ export default function AutomationsTab() {
                 checked={settings.vehicleDeliveredEnabled}
                 onChange={handleToggleEnabled}
                 disabled={isSaving}
-                className="w-5 h-5 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-5 h-5 text-brand bg-muted border-border rounded focus:ring-brand/40 focus:ring-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>
             <div className="flex-1">
               <label
                 htmlFor="delivery-toggle"
-                className="font-medium text-gray-900 cursor-pointer"
+                className="font-medium text-foreground cursor-pointer"
               >
                 Enviar correo cuando un vehículo es entregado
               </label>
-              <p className="text-sm text-gray-600 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 El sistema enviará automáticamente la plantilla de correo seleccionada al cliente cuando un servicio sea marcado como "Entregado"
               </p>
             </div>
@@ -113,7 +113,7 @@ export default function AutomationsTab() {
 
           {/* Template Selector */}
           <div className="space-y-2">
-            <label htmlFor="template-select" className="block text-sm font-medium text-gray-900">
+            <label htmlFor="template-select" className="block text-sm font-medium text-foreground">
               Plantilla de Correo de Entrega
             </label>
             <select
@@ -121,12 +121,12 @@ export default function AutomationsTab() {
               value={settings.vehicleDeliveredTemplate}
               onChange={handleTemplateChange}
               disabled={!settings.vehicleDeliveredEnabled || isSaving}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+              className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:bg-muted disabled:cursor-not-allowed"
             >
               <option value="CarReady">Auto listo / Entregado</option>
               {/* Additional templates can be added here */}
             </select>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               Esta plantilla se usará para todas las notificaciones automáticas de entrega. Más plantillas pueden agregarse después.
             </p>
           </div>
@@ -140,7 +140,7 @@ export default function AutomationsTab() {
                 checked={settings.onlyIfEmailExists}
                 onChange={handleSafetyToggle}
                 disabled={!settings.vehicleDeliveredEnabled || isSaving}
-                className="w-5 h-5 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-5 h-5 text-brand bg-muted border-border rounded focus:ring-brand/40 focus:ring-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               />
             </div>
             <div className="flex-1">
@@ -162,7 +162,7 @@ export default function AutomationsTab() {
               className={`p-3 rounded-md ${
                 message.type === "success"
                   ? "bg-green-50 text-green-800 border border-green-200"
-                  : "bg-red-50 text-red-800 border border-red-200"
+                  : "bg-destructive/5 text-destructive border border-destructive/30"
               }`}
             >
               {message.text}

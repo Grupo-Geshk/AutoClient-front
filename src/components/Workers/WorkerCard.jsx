@@ -2,7 +2,7 @@
 import { useState } from "react";
 import WorkerDetailModal from "./WorkerDetailModal";
 
-export default function WorkerCard({ worker }) {
+export default function WorkerCard({ worker, style }) {
   const [open, setOpen] = useState(false);
 
   // Generate initials from worker name
@@ -20,13 +20,22 @@ export default function WorkerCard({ worker }) {
   return (
     <>
       <div
+        role="button"
+        tabIndex={0}
+        style={style}
         onClick={() => setOpen(true)}
-        className="bg-white shadow-md rounded-2xl p-6 w-full cursor-pointer hover:shadow-lg transition-shadow duration-200"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+        className="animate-enter lift group bg-card border border-border rounded-2xl p-5 w-full cursor-pointer hover:border-brand/30"
       >
         {/* Main content area */}
-        <div className="flex items-start gap-4 mb-4">
+        <div className="flex items-start gap-4">
           {/* Large circular avatar */}
-          <div className="w-16 h-16 flex items-center justify-center rounded-full bg-purple-100 text-purple-700 font-semibold text-2xl flex-shrink-0">
+          <div className="w-14 h-14 flex items-center justify-center rounded-full bg-brand-muted text-brand font-display font-bold text-xl flex-shrink-0 transition-transform duration-200 group-hover:scale-105">
             {initials}
           </div>
 
@@ -34,17 +43,17 @@ export default function WorkerCard({ worker }) {
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
-                <h3 className="text-xl font-bold text-gray-900 mb-1 truncate">
+                <h3 className="text-lg sm:text-xl font-bold text-foreground mb-0.5 truncate group-hover:text-brand transition-colors">
                   {worker.name}
                 </h3>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   {worker.role || "Sin rol"}
                 </p>
               </div>
 
               {/* Phone badge - compact and to the right */}
               {worker.phone && (
-                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 flex-shrink-0">
+                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-muted text-foreground/80 flex-shrink-0">
                   {worker.phone}
                 </span>
               )}
@@ -54,8 +63,8 @@ export default function WorkerCard({ worker }) {
 
         {/* Cédula as secondary metadata */}
         {worker.cedula && (
-          <div className="text-xs text-gray-500 pl-20">
-            Cédula: <span className="text-gray-700">{worker.cedula}</span>
+          <div className="mt-3 text-xs text-muted-foreground pl-[4.5rem]">
+            Cédula: <span className="text-foreground/80">{worker.cedula}</span>
           </div>
         )}
       </div>
