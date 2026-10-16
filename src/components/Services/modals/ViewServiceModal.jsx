@@ -1,7 +1,7 @@
 // src/components/Services/ViewServiceModal.jsx
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowUpRight, NotebookPen, CheckCircle2, Pencil, Send, Mail, Check, UserRound } from "lucide-react";
+import { ArrowUpRight, NotebookPen, CheckCircle2, Pencil, Send, Mail, Check } from "lucide-react";
 import { toast } from "react-toastify";
 import Modal from "@/components/ui/Modal";
 import { modalStyles } from "@/components/ui/modalStyles";
@@ -10,7 +10,9 @@ import { getAllWorkers } from "@/api/worker";
 import { sendCompletedEmail, sendUpcomingForService } from "@/api/notifications"; // ⬅️ Notificaciones
 import EditServiceNotesModal from "./EditServiceNotesModal";
 import { formatVehicleText } from "@/utils/vehicleText";
-import { toLocalInputValue, formatDateOnly } from "@/utils/dates";
+import { toLocalInputValue, formatDateOnly, daysSince, daysUntilDateOnly } from "@/utils/dates";
+import Avatar from "@/components/ui/Avatar";
+import { getStrip } from "../panel/serviceStrip";
 
 const EMPTY = "Sin registrar";
 const none = (v) => (v === null || v === undefined || v === "" ? EMPTY : v);
@@ -142,9 +144,7 @@ export default function ViewServiceModal({
     [formatVehicleText(service.brand), formatVehicleText(service.model), service.year].filter(Boolean).join(" ") ||
     "Vehículo";
 
-  const daysOpen = service.entryDate
-    ? Math.max(0, Math.floor((Date.now() - new Date(service.entryDate).getTime()) / 86400000))
-    : null;
+  const strip = getStrip(service, isPending);
   const hasValue = (v) => v !== null && v !== undefined && v !== "" && v !== "-";
   const expectedKm = String(service.nextServiceMileageTarget ?? "").replace(/[^\d]/g, "");
   const shortDate = (ds) =>
@@ -199,20 +199,31 @@ export default function ViewServiceModal({
       onClose={onClose}
       size="xl"
       closeOnBackdrop={!edit}
+      // Misma franja que la tarjeta: el detalle se lee como la tarjeta ampliada
+      headerClassName={strip.tone.band}
+      headerBottom={
+        <div className={`h-1 ${strip.tone.track}`} aria-hidden="true">
+          {strip.pct !== null && (
+            <div className={`animate-grow h-full rounded-r-full ${strip.tone.fill}`} style={{ width: `${strip.pct * 100}%` }} />
+          )}
+        </div>
+      }
       title={
         <span className="flex flex-wrap items-center gap-2">
           {vehicleTitle}
-          <Badge tone={isPending ? "amber" : "green"}>{isPending ? "Pendiente" : "Completado"}</Badge>
+          <span className="inline-flex items-center rounded-full bg-card/80 px-2.5 py-0.5 font-sans text-xs font-semibold ring-1 ring-current/15">
+            {strip.label}
+          </span>
         </span>
       }
       description={
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {hasValue(service.plateNumber) && (
-            <span className="rounded-md border border-border bg-muted px-1.5 py-px font-display text-sm font-bold tracking-wider text-foreground">
+            <span className="rounded-md border border-current/15 bg-card/80 px-1.5 py-px font-display text-sm font-bold tracking-wider text-foreground">
               {service.plateNumber}
             </span>
           )}
-          {service.serviceType}
+          {[service.serviceType, strip.detail].filter(Boolean).join(" · ")}
         </span>
       }
       headerExtra={
@@ -224,47 +235,26 @@ export default function ViewServiceModal({
       }
       footer={footer}
     >
-      {/* Datos clave: una sola franja, sin tarjetas anidadas */}
-      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-4 rounded-xl bg-muted/50 px-4 py-4">
-        <KeyFact label="Kilometraje">
-          {edit ? (
+      {/* Lectura: línea de vida del servicio. Edición (solo completados): los
+          mismos datos como campos. */}
+      {edit ? (
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-4 rounded-xl bg-muted/50 px-4 py-4">
+          <KeyFact label="Kilometraje">
             <input name="mileage" type="number" inputMode="numeric" min="0" value={form.mileage ?? ""} onChange={handleChange} className={modalStyles.input} />
-          ) : (
-            <>
-              {service.mileage == null ? <Empty /> : <>{fmt(service.mileage)} <Unit>km</Unit></>}
-            </>
-          )}
-        </KeyFact>
-        {isPending ? (
-          <KeyFact label="Días en taller" tone={daysOpen > 7 ? "danger" : undefined}>
-            {daysOpen == null ? <Empty /> : <>{daysOpen} <Unit>{daysOpen === 1 ? "día" : "días"}</Unit></>}
           </KeyFact>
-        ) : (
           <KeyFact label="Costo">
-            {edit ? (
-              <input name="cost" type="number" inputMode="decimal" min="0" value={form.cost ?? ""} onChange={handleChange} className={modalStyles.input} />
-            ) : (
-              service.cost == null || service.cost === "" ? <Empty /> : <>${fmt(service.cost)}</>
-            )}
+            <input name="cost" type="number" inputMode="decimal" min="0" value={form.cost ?? ""} onChange={handleChange} className={modalStyles.input} />
           </KeyFact>
-        )}
-        <KeyFact label="Recibido" small>
-          {edit ? (
+          <KeyFact label="Recibido">
             <input name="entryDate" type="datetime-local" value={form.entryDate ?? ""} onChange={handleChange} className={modalStyles.input} />
-          ) : (
-            shortDate(service.entryDate)
-          )}
-        </KeyFact>
-        <KeyFact label={isPending ? "Próximo servicio" : "Entregado"} small>
-          {isPending ? (
-            formatDateOnly(service.nextServiceDate, { day: "numeric", month: "short", year: "numeric" }) ?? EMPTY
-          ) : edit ? (
+          </KeyFact>
+          <KeyFact label="Entregado">
             <input name="exitDate" type="datetime-local" value={form.exitDate ?? ""} onChange={handleChange} className={modalStyles.input} />
-          ) : (
-            shortDate(service.exitDate)
-          )}
-        </KeyFact>
-      </dl>
+          </KeyFact>
+        </dl>
+      ) : (
+        <Lifecycle steps={buildSteps(service, { isPending, shortDate, expectedKm })} />
+      )}
 
       <div className="mt-6 grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
         {/* Columna principal: el trabajo */}
@@ -280,18 +270,23 @@ export default function ViewServiceModal({
                 display={none(service.description)}
                 onChange={handleChange}
               />
-              <Field
-                edit={edit}
-                label="Notas del mecánico"
-                name="mechanicNotes"
-                type="textarea"
-                value={form.mechanicNotes}
-                display={none(service.mechanicNotes)}
-                onChange={handleChange}
-              />
+              {edit ? (
+                <Field
+                  edit
+                  label="Notas del mecánico"
+                  name="mechanicNotes"
+                  type="textarea"
+                  value={form.mechanicNotes}
+                  onChange={handleChange}
+                />
+              ) : (
+                <MechanicNotes notes={service.mechanicNotes} worker={service.workerName} />
+              )}
             </div>
           </Section>
 
+          {/* En lectura la próxima revisión ya está en la línea de vida */}
+          {edit && (
           <Section title="Próximo servicio">
             <div className="grid grid-cols-2 gap-4">
               <Field
@@ -314,15 +309,14 @@ export default function ViewServiceModal({
               />
             </div>
           </Section>
+          )}
         </div>
 
         {/* Lateral: personas y acciones hacia afuera */}
         <aside className="space-y-6 min-w-0 lg:border-l lg:border-border lg:pl-8">
           <Section title="Cliente">
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-muted text-brand">
-                <UserRound size={18} />
-              </span>
+              <Avatar name={service.clientName} tone="brand" />
               <div className="min-w-0">
                 {service.clientId ? (
                   <Link
@@ -364,9 +358,9 @@ export default function ViewServiceModal({
                   </select>
                 </label>
               ) : (
-                <Read label="Mecánico" value={none(service.workerName)} />
+                <Person label="Mecánico" name={service.workerName} />
               )}
-              {!isPending && <Read label="Entregó" value={none(service.deliveredBy)} />}
+              {!isPending && <Person label="Entregó" name={service.deliveredBy} />}
               <Read
                 label="Registrado en el sistema"
                 value={
@@ -432,27 +426,14 @@ function Section({ title, children }) {
   );
 }
 
-function KeyFact({ label, children, small, tone }) {
+// Solo se usa en edición: etiqueta + campo
+function KeyFact({ label, children }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd
-        className={`mt-1 tabular-nums ${small ? "text-sm font-semibold" : "font-display text-2xl font-bold leading-none"} ${
-          tone === "danger" ? "text-destructive" : "text-foreground"
-        }`}
-      >
-        {children}
-      </dd>
+      <dd className="mt-1">{children}</dd>
     </div>
   );
-}
-
-function Empty() {
-  return <span className="font-sans text-sm font-normal text-muted-foreground">{EMPTY}</span>;
-}
-
-function Unit({ children }) {
-  return <span className="font-sans text-sm font-medium text-muted-foreground">{children}</span>;
 }
 
 // Botón de envío con tres estados: normal, enviando y enviado (confirmación en sitio)
@@ -513,15 +494,147 @@ function Field({ edit, label, name, type = "text", value, display, onChange, ...
   );
 }
 
-function Badge({ tone = "slate", children }) {
-  const tones = {
-    amber: "bg-amber-50 text-amber-800 ring-amber-600/20",
-    green: "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
-    slate: "bg-muted text-muted-foreground ring-border",
-  };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const LATE_DAYS = 5; // igual que la franja de la tarjeta
+
+// Pasos de la línea de vida. state: done | current | late | next | warn | todo
+function buildSteps(service, { isPending, shortDate, expectedKm }) {
+  const km = (n) => (n === null || n === undefined || n === "" ? null : `${Number(n).toLocaleString("es-PA")} km`);
+  const targetKm = expectedKm ? km(expectedKm) : null;
+  const nextDate = formatDateOnly(service.nextServiceDate, { day: "numeric", month: "short", year: "numeric" });
+
+  const received = { label: "Recibido", value: service.entryDate ? shortDate(service.entryDate) : EMPTY, sub: km(service.mileage), state: "done" };
+
+  if (isPending) {
+    const days = daysSince(service.entryDate);
+    return [
+      received,
+      {
+        label: "En taller",
+        value: days === null ? EMPTY : days <= 0 ? "Ingresó hoy" : plural(days, "día", "días"),
+        sub: "En curso",
+        state: days !== null && days >= LATE_DAYS ? "late" : "current",
+      },
+      { label: "Entregado", value: "Pendiente", state: "todo" },
+      { label: "Próxima revisión", value: nextDate ?? "Sin programar", sub: targetKm, state: "todo" },
+    ];
+  }
+
+  const stayed = service.entryDate && service.exitDate ? daysSince(service.entryDate, new Date(service.exitDate)) : null;
+  const left = daysUntilDateOnly(service.nextServiceDate);
+  const cost = service.cost === null || service.cost === undefined || service.cost === "" ? null : `$${fmt(service.cost)}`;
+
+  let next;
+  if (left === null) next = { value: "Sin programar", sub: targetKm, state: "todo" };
+  else if (left < 0) next = { value: nextDate, sub: `Vencida hace ${plural(-left, "día", "días")}`, state: "warn" };
+  else
+    next = {
+      value: nextDate,
+      sub: [left === 0 ? "Hoy" : `En ${plural(left, "día", "días")}`, targetKm].filter(Boolean).join(" · "),
+      state: "next",
+    };
+
+  return [
+    received,
+    {
+      label: "En taller",
+      value: stayed === null ? EMPTY : stayed <= 0 ? "Mismo día" : plural(stayed, "día", "días"),
+      state: "done",
+    },
+    { label: "Entregado", value: shortDate(service.exitDate), sub: cost, state: "done" },
+    { label: "Próxima revisión", ...next },
+  ];
+}
+
+const DOT = {
+  done: "bg-brand text-brand-foreground",
+  current: "bg-amber-500 text-white",
+  late: "bg-rose-500 text-white",
+  warn: "bg-amber-500 text-white",
+  next: "border-2 border-brand bg-brand-muted text-brand",
+  todo: "border-2 border-border bg-card text-muted-foreground",
+};
+const STATE_TEXT = {
+  current: "text-amber-800",
+  late: "text-rose-700",
+  warn: "text-amber-800",
+  next: "text-brand",
+};
+// Un tramo se pinta con la marca si el paso al que llega ya ocurrió o está en curso
+const reached = (state) => state !== "todo" && state !== "next" && state !== "warn";
+
+// Recorrido horizontal (vertical en móvil). Al abrir se dibuja de izquierda a
+// derecha: cada tramo crece y luego aparece el paso siguiente.
+function Lifecycle({ steps }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-sans text-xs font-semibold ring-1 ${tones[tone]}`}>
-      {children}
-    </span>
+    <ol className="grid gap-0 rounded-xl bg-muted/50 px-4 py-4 sm:grid-cols-4 sm:gap-3 sm:px-5" aria-label="Recorrido del servicio">
+      {steps.map((step, i) => {
+        const last = i === steps.length - 1;
+        const nextReached = !last && reached(steps[i + 1].state);
+        const pulsing = step.state === "current" || step.state === "late";
+        return (
+          <li key={step.label} className="flex gap-3 sm:block">
+            {/* Punto + tramo hacia el siguiente */}
+            <div className="flex flex-col items-center sm:flex-row">
+              <span className={`animate-step relative grid h-7 w-7 shrink-0 place-items-center rounded-full ${DOT[step.state]}`} style={{ "--i": i }}>
+                {pulsing && (
+                  <span className={`animate-step-ping absolute inset-0 rounded-full opacity-0 ${step.state === "late" ? "bg-rose-500" : "bg-amber-500"}`} aria-hidden="true" />
+                )}
+                {step.state === "done" ? (
+                  <Check size={15} strokeWidth={3} />
+                ) : (
+                  <span className="relative h-2 w-2 rounded-full bg-current" />
+                )}
+              </span>
+              {!last && (
+                <span
+                  className={`my-1 w-0.5 flex-1 rounded-full sm:my-0 sm:ml-2 sm:h-0.5 sm:w-auto sm:animate-step-line ${
+                    nextReached ? "bg-brand" : "bg-border"
+                  }`}
+                  style={{ "--i": i + 1 }}
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+            <div className={`min-w-0 sm:mt-2.5 ${last ? "" : "pb-4 sm:pb-0"}`}>
+              <div className="text-xs text-muted-foreground">{step.label}</div>
+              <div className={`mt-0.5 text-sm font-semibold ${STATE_TEXT[step.state] || "text-foreground"}`}>{step.value}</div>
+              {step.sub && <div className={`text-xs ${STATE_TEXT[step.state] || "text-muted-foreground"}`}>{step.sub}</div>}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// Notas del mecánico: bloque con el tono "signal" de la paleta para que se
+// distingan de la descripción. Sin franja lateral (la evitamos en todo el sistema).
+function MechanicNotes({ notes, worker }) {
+  const has = notes !== null && notes !== undefined && String(notes).trim() !== "" && notes !== "-";
+  if (!has) return <Read label="Notas del mecánico" value={EMPTY} />;
+  return (
+    <figure className="rounded-xl bg-signal/15 px-4 py-3.5 text-signal-foreground">
+      <figcaption className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold">
+        <NotebookPen size={14} aria-hidden="true" />
+        Notas del mecánico{worker ? ` · ${worker}` : ""}
+      </figcaption>
+      <blockquote className="whitespace-pre-line break-words text-sm leading-relaxed">{notes}</blockquote>
+    </figure>
+  );
+}
+
+function Person({ label, name }) {
+  const has = name !== null && name !== undefined && String(name).trim() !== "";
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <Avatar name={has ? name : ""} tone={has ? "soft" : "muted"} size="sm" />
+      <div className="min-w-0">
+        <Label>{label}</Label>
+        <div className={`truncate text-sm font-semibold ${has ? "text-foreground" : "font-normal text-muted-foreground"}`}>
+          {has ? name : EMPTY}
+        </div>
+      </div>
+    </div>
   );
 }

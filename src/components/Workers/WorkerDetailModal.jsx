@@ -5,6 +5,7 @@ import { Trash2, Pencil, Save, Ban } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { modalStyles } from "@/components/ui/modalStyles";
 import { toast } from "react-toastify";
+import Avatar from "@/components/ui/Avatar";
 
 export default function WorkerDetailModal({ workerId, onClose }) {
   const [data, setData] = useState(null);
@@ -68,7 +69,16 @@ export default function WorkerDetailModal({ workerId, onClose }) {
       onClose={onClose}
       size="lg"
       closeOnBackdrop={!editing}
-      title={data ? data.name : "Cargando…"}
+      title={
+        data ? (
+          <span className="flex items-center gap-3">
+            <Avatar name={data.name} tone="brand" size="lg" />
+            <span className="min-w-0 truncate">{data.name}</span>
+          </span>
+        ) : (
+          "Cargando…"
+        )
+      }
       description={data ? data.role || "Sin rol" : undefined}
       headerExtra={
         data &&
@@ -112,12 +122,14 @@ export default function WorkerDetailModal({ workerId, onClose }) {
           ))}
         </div>
       ) : !editing ? (
-        <div className="animate-fade grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <KPI label="Servicios completados" value={data.completedServices} />
-          <Info label="Fecha de alta" value={new Date(data.createdAt).toLocaleDateString("es-PA")} />
-          <Info label="Correo" value={data.email || "—"} />
-          <Info label="Teléfono" value={data.phone || "—"} />
-          <Info label="Cédula" value={data.cedula || "—"} />
+        <div className="animate-fade space-y-5">
+          <KPI label="Servicios completados" value={data.completedServices} since={data.createdAt} />
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+            <Info label="Correo" value={data.email} />
+            <Info label="Teléfono" value={data.phone} />
+            <Info label="Cédula" value={data.cedula} />
+            <Info label="Fecha de alta" value={new Date(data.createdAt).toLocaleDateString("es-PA")} />
+          </dl>
         </div>
       ) : (
         <div className="animate-fade grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -181,20 +193,34 @@ export default function WorkerDetailModal({ workerId, onClose }) {
   );
 }
 
+// Datos planos (sin cajas): el modal ya es la superficie
 function Info({ label, value }) {
   return (
-    <div className="rounded-xl border border-border p-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-0.5 text-sm font-semibold text-foreground truncate">{value}</div>
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={`mt-0.5 truncate text-sm ${value ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+        {value || "Sin registrar"}
+      </dd>
     </div>
   );
 }
 
-function KPI({ label, value }) {
+// El dato que importa del trabajador: ocupa la zona de color de la marca
+function KPI({ label, value, since }) {
+  const months = since ? Math.max(1, Math.round((Date.now() - new Date(since).getTime()) / (30.44 * 86400000))) : null;
+  const perMonth = months && value ? (value / months).toFixed(1).replace(".", ",") : null;
   return (
-    <div className="rounded-xl border border-brand/15 bg-brand-muted p-3">
-      <div className="text-xs text-brand/80">{label}</div>
-      <div className="font-display text-3xl font-bold leading-tight text-brand tabular-nums">{value}</div>
+    <div className="flex items-end justify-between gap-4 rounded-xl bg-brand-muted px-4 py-3.5 text-brand">
+      <div>
+        <div className="text-xs font-medium">{label}</div>
+        <div className="font-display text-4xl font-bold leading-none tabular-nums mt-1">{value}</div>
+      </div>
+      {perMonth && (
+        <div className="text-right text-xs font-medium">
+          <span className="font-display text-xl font-bold tabular-nums">{perMonth}</span> al mes
+          <div className="opacity-80">promedio desde el alta</div>
+        </div>
+      )}
     </div>
   );
 }

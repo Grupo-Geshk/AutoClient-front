@@ -21,6 +21,10 @@ export default function Modal({
   title,
   description,
   headerExtra,
+  // Encabezado con color propio (p. ej. el estado de un servicio) y un elemento
+  // pegado a su borde inferior (barra de avance). Con headerBottom no hay borde.
+  headerClassName = "",
+  headerBottom,
   footer,
   size = "md",
   closeOnBackdrop = true,
@@ -51,13 +55,18 @@ export default function Modal({
           }}
           className={`relative flex w-full ${SIZES[size] || SIZES.md} max-h-[92dvh] sm:max-h-[88vh] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-card text-card-foreground shadow-2xl ring-1 ring-ink/5 transition duration-300 ease-[var(--ease-out)] data-closed:translate-y-full sm:data-closed:translate-y-3 sm:data-closed:scale-[0.98] sm:data-closed:opacity-0 data-leave:duration-200`}
         >
+          <div className={headerClassName}>
           {/* Asa de la hoja en móvil (decorativa) */}
           <div className="sm:hidden flex justify-center pt-2.5" aria-hidden="true">
-            <span className="h-1 w-10 rounded-full bg-border" />
+            <span className="h-1 w-10 rounded-full bg-current opacity-20" />
           </div>
 
           {(title || headerExtra) && (
-            <header className="flex items-start justify-between gap-3 border-b border-border px-5 sm:px-6 pt-3 sm:pt-5 pb-4">
+            <header
+              className={`flex items-start justify-between gap-3 px-5 sm:px-6 pt-3 sm:pt-5 pb-4 ${
+                headerBottom ? "" : "border-b border-border"
+              }`}
+            >
               <div className="min-w-0">
                 {title && (
                   <DialogTitle className="font-display text-xl font-bold leading-tight text-foreground">
@@ -65,7 +74,11 @@ export default function Modal({
                   </DialogTitle>
                 )}
                 {description && (
-                  <Description className="mt-1 text-sm text-muted-foreground">{description}</Description>
+                  <Description
+                    className={`mt-1 text-sm ${headerClassName ? "opacity-85" : "text-muted-foreground"}`}
+                  >
+                    {description}
+                  </Description>
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -81,6 +94,8 @@ export default function Modal({
               </div>
             </header>
           )}
+          {headerBottom}
+          </div>
 
           {/* Sin contenido (confirmaciones): solo título, descripción y botones */}
           {children != null && (

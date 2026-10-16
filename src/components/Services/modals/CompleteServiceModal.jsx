@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import Modal, { ModalField } from "@/components/ui/Modal";
 import { modalStyles } from "@/components/ui/modalStyles";
+import { formatVehicleText } from "@/utils/vehicleText";
 import { completeService } from "@/api/services";
 import { getAllWorkers } from "@/api/worker";
 
@@ -71,6 +72,28 @@ export default function CompleteServiceModal({
   if (service?.exitDate) return null;
 
   const vehicleLabel = [service?.plateNumber, service?.serviceType].filter(Boolean).join(" · ");
+  const vehicleTitle = [formatVehicleText(service?.brand), formatVehicleText(service?.model), service?.year]
+    .filter(Boolean)
+    .join(" ");
+
+  // Atajos para programar la próxima visita: fecha desde hoy y km desde el km de ingreso
+  const nextDateValue = form.nextServiceDate ? form.nextServiceDate.split("T")[0] : "";
+  const plusMonths = (m) => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + m);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const DATE_PRESETS = [
+    { label: "3 meses", value: plusMonths(3) },
+    { label: "6 meses", value: plusMonths(6) },
+    { label: "1 año", value: plusMonths(12) },
+  ];
+  const baseKm = Number(service?.mileage) || 0;
+  const KM_PRESETS = baseKm
+    ? [5000, 10000].map((n) => ({ label: `+${n.toLocaleString("es-PA")} km`, value: String(baseKm + n) }))
+    : [];
+  const setNextDate = (val) =>
+    setForm((p) => ({ ...p, nextServiceDate: val ? new Date(val + "T00:00:00Z").toISOString() : null }));
 
   return (
     <Modal
@@ -78,6 +101,9 @@ export default function CompleteServiceModal({
       onClose={onClose}
       size="lg"
       closeOnBackdrop={false}
+      // Verde del estado al que pasa el servicio: el cierre se siente como tal
+      headerClassName="bg-emerald-50 text-emerald-900"
+      headerBottom={<div className="h-1 bg-emerald-500/70" aria-hidden="true" />}
       title="Completar servicio"
       description={vehicleLabel || undefined}
       footer={
@@ -104,6 +130,22 @@ export default function CompleteServiceModal({
         </div>
       )}
 
+      {/* Qué auto se entrega, para confirmar de un vistazo */}
+      {(vehicleTitle || service?.clientName) && (
+        <div className="mb-5 flex items-center gap-3 rounded-xl bg-muted/50 px-4 py-3">
+          {service?.plateNumber && (
+            <span className="shrink-0 rounded-md border border-border bg-card px-2 py-0.5 font-display text-sm font-bold tracking-wider">
+              {service.plateNumber}
+            </span>
+          )}
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold">{vehicleTitle || "Vehículo"}</div>
+            {service?.clientName && <div className="truncate text-xs text-muted-foreground">{service.clientName}</div>}
+          </div>
+        </div>
+      )}
+
+      <h3 className="mb-3 text-sm font-bold">Entrega</h3>
       <div className="grid gap-4 sm:grid-cols-2">
         <ModalField label="Estado del vehículo" className="sm:col-span-2">
           <input
@@ -123,35 +165,6 @@ export default function CompleteServiceModal({
             rows={3}
             className={modalStyles.textarea}
             placeholder="Notas adicionales del mecánico"
-          />
-        </ModalField>
-
-        <ModalField label="Próximo servicio">
-          <input
-            type="date"
-            name="nextServiceDate"
-            value={form.nextServiceDate ? form.nextServiceDate.split("T")[0] : ""}
-            onChange={(e) => {
-              const val = e.target.value;
-              setForm((p) => ({
-                ...p,
-                nextServiceDate: val ? new Date(val + "T00:00:00Z").toISOString() : null,
-              }));
-            }}
-            className={modalStyles.input}
-          />
-        </ModalField>
-
-        <ModalField label="Km objetivo próxima visita" hint="Déjalo vacío si no aplica.">
-          <input
-            type="number"
-            inputMode="numeric"
-            name="nextServiceMileageTarget"
-            value={form.nextServiceMileageTarget}
-            onChange={(e) => setForm((p) => ({ ...p, nextServiceMileageTarget: e.target.value }))}
-            className={modalStyles.input}
-            placeholder="Ej. 85000"
-            min="0"
           />
         </ModalField>
 
@@ -180,6 +193,64 @@ export default function CompleteServiceModal({
           </select>
         </ModalField>
       </div>
+
+      <h3 className="mb-3 mt-6 text-sm font-bold">Próxima visita</h3>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ModalField label="Fecha">
+          <input
+            type="date"
+            name="nextServiceDate"
+            value={nextDateValue}
+            onChange={(e) => setNextDate(e.target.value)}
+            className={modalStyles.input}
+          />
+          <Presets options={DATE_PRESETS} value={nextDateValue} onPick={setNextDate} label="En" />
+        </ModalField>
+
+        <ModalField label="Km objetivo" hint={KM_PRESETS.length ? undefined : "Déjalo vacío si no aplica."}>
+          <input
+            type="number"
+            inputMode="numeric"
+            name="nextServiceMileageTarget"
+            value={form.nextServiceMileageTarget}
+            onChange={(e) => setForm((p) => ({ ...p, nextServiceMileageTarget: e.target.value }))}
+            className={modalStyles.input}
+            placeholder="Ej. 85000"
+            min="0"
+          />
+          <Presets
+            options={KM_PRESETS}
+            value={String(form.nextServiceMileageTarget)}
+            onPick={(v) => setForm((p) => ({ ...p, nextServiceMileageTarget: v }))}
+          />
+        </ModalField>
+      </div>
     </Modal>
+  );
+}
+
+// Atajos en pastilla bajo un campo. El activo se marca con la marca.
+function Presets({ options, value, onPick, label }) {
+  if (!options.length) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      {label && <span className="text-xs text-muted-foreground">{label}</span>}
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onPick(o.value)}
+            aria-pressed={active}
+            className={`pressable h-7 rounded-full px-2.5 text-xs font-semibold transition-colors ${
+              active ? "bg-brand text-brand-foreground" : "bg-brand-muted text-brand hover:bg-brand/15"
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }

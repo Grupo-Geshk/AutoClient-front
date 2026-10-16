@@ -39,10 +39,12 @@ export default function EditServiceNotesModal({ isOpen, onClose, service, onSave
       onClose={onClose}
       size="md"
       closeOnBackdrop={false}
+      // Mismo tono "signal" que el bloque de notas en el detalle del servicio
+      headerClassName="bg-signal/15 text-signal-foreground"
       title="Notas del mecánico"
       description={
         <>
-          {service.serviceType} · Placa <span className="font-semibold text-foreground">{service.plateNumber}</span>
+          {service.serviceType} · Placa <span className="font-display font-bold tracking-wider">{service.plateNumber}</span>
         </>
       }
       footer={

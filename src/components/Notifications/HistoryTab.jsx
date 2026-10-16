@@ -142,7 +142,7 @@ export default function HistoryTab() {
   const getStatusBadge = (log) => {
     if (log.status === "Successful" || log.success === true) {
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
           Exitoso
         </span>
       );
@@ -472,7 +472,10 @@ export default function HistoryTab() {
         open={showDetailsModal && !!selectedLog}
         onClose={handleCloseModal}
         size="md"
+        // El encabezado toma el color del resultado del envío
+        headerClassName={selectedLog ? logTone(selectedLog) : ""}
         title="Detalles de notificación"
+        description={selectedLog ? `${selectedLog.templateType || "Notificación"} · ${formatDate(selectedLog.sentAt)}` : undefined}
         footer={
           <button onClick={handleCloseModal} className={modalStyles.secondary}>
             Cerrar
@@ -484,7 +487,7 @@ export default function HistoryTab() {
             <Detail label="Tipo de plantilla">{selectedLog.templateType}</Detail>
             <Detail label="Estado">{getStatusBadge(selectedLog)}</Detail>
             <Detail label="Correo destino">{selectedLog.email || "—"}</Detail>
-            <Detail label="Fecha de envío">{formatDate(selectedLog.sentAt)}</Detail>
+
             {selectedLog.clientName && <Detail label="Cliente">{selectedLog.clientName}</Detail>}
             {selectedLog.errorMessage && (
               <div className="sm:col-span-2">
@@ -500,6 +503,13 @@ export default function HistoryTab() {
     </div>
   );
 }
+
+const logTone = (log) =>
+  log.status === "Successful" || log.success === true
+    ? "bg-emerald-50 text-emerald-900"
+    : log.status === "Skipped"
+      ? "bg-amber-50 text-amber-900"
+      : "bg-rose-50 text-rose-900";
 
 function Detail({ label, children }) {
   return (

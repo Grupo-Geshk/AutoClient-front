@@ -258,6 +258,44 @@
   animation-delay: calc(120ms + min(var(--i, 0), 10) * 50ms);
 }
 
+/* Línea de vida (detalle de servicio): cada paso aparece tras el tramo que lo
+   une al anterior, así el recorrido se "dibuja" de izquierda a derecha. */
+@keyframes ac-step {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@utility animate-step {
+  animation: ac-step 260ms var(--ease-out) backwards;
+  animation-delay: calc(80ms + var(--i, 0) * 140ms);
+}
+
+@utility animate-step-line {
+  transform-origin: left center;
+  animation: ac-grow 160ms linear backwards;
+  animation-delay: calc(80ms + var(--i, 0) * 140ms - 120ms);
+}
+
+/* Pulso suave del paso en curso. Se apaga con prefers-reduced-motion. */
+@keyframes ac-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  80%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@utility animate-step-ping {
+  animation: ac-ping 2s var(--ease-out) infinite;
+  animation-delay: 700ms;
+}
+
 /* Selección de texto y caret con la marca (superficies del navegador) */
 @layer base {
   ::selection {
