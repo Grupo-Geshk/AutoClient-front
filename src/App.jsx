@@ -1,11 +1,13 @@
 // src/App.jsx
 import { useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import { isAuthenticated } from "@/api/auth";
 import { getSubdomainFromToken } from "@/utils/jwt";
 
 import AppLayout from "@/Layouts/AppLayout";
-import AdminInvoiceForm from "@/pages/AdminInvoiceForm";
+import Invoices from "@/Pages/Invoices";
 import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import Services from "@/pages/Services";
@@ -14,6 +16,11 @@ import Car from "@/pages/Car";
 import WorkersPage from "@/pages/WorkersPage";
 import Notifications from "@/Pages/Notifications";
 import WorkshopProfile from "@/Pages/WorkshopProfile";
+import Landing from "@/Pages/Landing";
+import Quotes from "@/Pages/Quotes";
+import PublicQuote from "@/Pages/PublicQuote";
+import ClientDetail from "@/Pages/ClientDetail";
+import VehicleDetail from "@/Pages/VehicleDetail";
 
 export default function App() {
   const [auth, setAuth] = useState(isAuthenticated());
@@ -26,21 +33,36 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+      />
       <Routes>
-        {/* Redirección raíz */}
+        {/* Raíz: landing pública (se adapta si hay sesión) */}
+        <Route path="/" element={<Landing />} />
+
+        {/* Login: si ya hay sesión, directo al panel */}
         <Route
-          path="/"
+          path="/login"
           element={
             auth && subdomain ? (
               <Navigate to={`/${subdomain}/dashboard`} />
             ) : (
-              <Navigate to="/login" />
+              <Login />
             )
           }
         />
 
-        {/* Login */}
-        <Route path="/login" element={<Login />} />
+        {/* Vista pública inmutable de cotización (link compartido, sin auth) */}
+        <Route path="/cotizacion/:token" element={<PublicQuote />} />
 
         {/* Agrupación por subdominio con AppLayout */}
         <Route
@@ -58,14 +80,29 @@ export default function App() {
             handle={{ title: "Servicios" }}
           />
           <Route
+            path="cotizaciones"
+            element={<Quotes />}
+            handle={{ title: "Cotizaciones" }}
+          />
+          <Route
             path="clientes"
             element={<ClientPage />}
             handle={{ title: "Clientes" }}
           />
           <Route
+            path="clientes/:clientId"
+            element={<ClientDetail />}
+            handle={{ title: "Detalle de cliente" }}
+          />
+          <Route
             path="autos"
             element={<Car />}
             handle={{ title: "Autos" }}
+          />
+          <Route
+            path="autos/:vehicleId"
+            element={<VehicleDetail />}
+            handle={{ title: "Detalle de vehículo" }}
           />
           <Route
             path="trabajadores"
@@ -74,7 +111,7 @@ export default function App() {
           />
           <Route
             path="facturas"
-            element={<AdminInvoiceForm />}
+            element={<Invoices />}
             handle={{ title: "Facturación" }}
           />
           <Route
@@ -93,7 +130,7 @@ export default function App() {
         </Route>
 
         {/* Catch-all global */}
-        <Route path="*" element={<Navigate to="/login" />} />
+        <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </BrowserRouter>
   );
