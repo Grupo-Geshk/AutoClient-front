@@ -258,6 +258,19 @@
   animation-delay: calc(120ms + min(var(--i, 0), 10) * 50ms);
 }
 
+/* Columnas (estadísticas): crecen desde la base */
+@keyframes ac-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@utility animate-grow-y {
+  transform-origin: bottom center;
+  animation: ac-grow-y 600ms var(--ease-out) backwards;
+  animation-delay: calc(120ms + min(var(--i, 0), 10) * 50ms);
+}
+
 /* Línea de vida (detalle de servicio): cada paso aparece tras el tramo que lo
    une al anterior, así el recorrido se "dibuja" de izquierda a derecha. */
 @keyframes ac-step {

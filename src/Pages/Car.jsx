@@ -3,8 +3,8 @@
 // en la URL (?q=&marca=...) para que al volver desde el detalle del vehículo
 // la lista siga filtrada igual que la dejó el usuario.
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Search, X, Plus, SlidersHorizontal } from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Search, X, Plus, SlidersHorizontal, BarChart3 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { modalStyles } from "@/components/ui/modalStyles";
 import CarCard, { CarRow, CarListHeader } from "@/components/Car/CarCard";
@@ -364,12 +364,21 @@ export default function Car() {
                 : `${vehicles.length} vehículos registrados`}
           </p>
         </div>
-        <button
-          onClick={() => setAddModalOpen(true)}
-          className="pressable inline-flex items-center gap-1.5 rounded-lg bg-brand text-brand-foreground font-semibold px-4 h-10 text-sm hover:bg-brand/90"
-        >
-          <Plus size={16} /> Añadir vehículo
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            to={`/${subdomain}/autos/estadisticas`}
+            className="pressable inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 sm:px-4 h-10 text-sm font-semibold hover:bg-muted"
+            title="Conteo de autos por marca, modelo, origen y año"
+          >
+            <BarChart3 size={16} className="text-brand" /> Estadísticas
+          </Link>
+          <button
+            onClick={() => setAddModalOpen(true)}
+            className="pressable inline-flex items-center gap-1.5 rounded-lg bg-brand text-brand-foreground font-semibold px-4 h-10 text-sm hover:bg-brand/90"
+          >
+            <Plus size={16} /> Añadir vehículo
+          </button>
+        </div>
       </div>
 
       {/* Filtros */}

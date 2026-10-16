@@ -21,6 +21,7 @@ import Quotes from "@/Pages/Quotes";
 import PublicQuote from "@/Pages/PublicQuote";
 import ClientDetail from "@/Pages/ClientDetail";
 import VehicleDetail from "@/Pages/VehicleDetail";
+import VehicleStats from "@/Pages/VehicleStats";
 
 export default function App() {
   const [auth, setAuth] = useState(isAuthenticated());
@@ -98,6 +99,11 @@ export default function App() {
             path="autos"
             element={<Car />}
             handle={{ title: "Autos" }}
+          />
+          <Route
+            path="autos/estadisticas"
+            element={<VehicleStats />}
+            handle={{ title: "Estadísticas de autos" }}
           />
           <Route
             path="autos/:vehicleId"
