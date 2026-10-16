@@ -3,6 +3,9 @@ import api from "./axios";
 
 export const createVehicle = (data) => api.post("/vehicles", data);
 
+export const getVehicleById = (id) =>
+  api.get(`/vehicles/${id}`).then(response => response.data);
+
 export const getVehicleByPlate = (plate) =>
   api.get("/vehicles/by-plate", { params: { plate } })
     .then(response => response.data);

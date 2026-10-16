@@ -1,6 +1,8 @@
 // src/components/Vehicles/AddVehicleModal.jsx
-import { useEffect, useState, Fragment, useCallback } from "react";
-import { Dialog, Transition } from "@headlessui/react";
+import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
+import Modal, { ModalField } from "@/components/ui/Modal";
+import { modalStyles } from "@/components/ui/modalStyles";
 import { createVehicle } from "@/api/vehicles";
 import { getClients } from "@/api/clients";
 import { uploadImageToImgbb } from "@/api/imgbb";
@@ -104,276 +106,140 @@ export default function AddVehicleModal({ isOpen, onClose, onVehicleAdded, initi
     }
   };
 
-  // Cerrar con ESC (HeadlessUI ya lo hace si onClose cambia el estado)
-  const handleClose = useCallback(() => {
-    // No cierro por clic en backdrop automáticamente para evitar cierres accidentales.
-    // HeadlessUI llamará esto en ESC; botones llaman onClose directamente.
-  }, []);
+  const filteredClients = clients.filter((c) =>
+    (form.clientName || "")
+      .toLowerCase()
+      .split(" ")
+      .every((word) => c.name.toLowerCase().includes(word))
+  );
 
   return (
-    <Transition show={isOpen} as={Fragment}>
-      {/* Asegura estar por encima del VehicleModal */}
-      <Dialog onClose={handleClose} className="fixed inset-0 z-[90]">
-        {/* Backdrop que bloquea clics */}
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-200"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-150"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" />
-        </Transition.Child>
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      size="xl"
+      closeOnBackdrop={false}
+      title="Registrar vehículo"
+      description="Completa los datos del vehículo y asígnalo a un cliente."
+      footer={
+        <>
+          <button onClick={onClose} className={modalStyles.secondary} disabled={saving}>
+            Cancelar
+          </button>
+          <button onClick={handleSubmit} disabled={!canSave} className={modalStyles.primary}>
+            {saving ? "Guardando…" : "Registrar vehículo"}
+          </button>
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Formulario (2/3) */}
+        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <ModalField label="Placa">
+            <input
+              name="plateNumber"
+              placeholder="Ej. CA1234"
+              className={`${modalStyles.input} uppercase`}
+              value={form.plateNumber}
+              onChange={onChange}
+              autoFocus
+            />
+          </ModalField>
+          <ModalField label="Marca">
+            <input name="brand" placeholder="Toyota, Hyundai…" className={modalStyles.input} value={form.brand} onChange={onChange} />
+          </ModalField>
+          <ModalField label="Modelo">
+            <input name="model" placeholder="Corolla, Tucson…" className={modalStyles.input} value={form.model} onChange={onChange} />
+          </ModalField>
+          <ModalField label="Año">
+            <input name="year" type="number" inputMode="numeric" placeholder="2018" className={modalStyles.input} value={form.year} onChange={onChange} />
+          </ModalField>
+          <ModalField label="Color">
+            <input name="color" placeholder="Blanco" className={modalStyles.input} value={form.color} onChange={onChange} />
+          </ModalField>
+          <ModalField label="VIN">
+            <input name="vin" placeholder="JTDBU4EE9B9…" className={modalStyles.input} value={form.vin} onChange={onChange} />
+          </ModalField>
+          <ModalField label="Kilometraje">
+            <input
+              name="mileageAtRegistration"
+              type="number"
+              inputMode="numeric"
+              placeholder="78500"
+              className={modalStyles.input}
+              value={form.mileageAtRegistration}
+              onChange={onChange}
+            />
+          </ModalField>
 
-        {/* Panel */}
-        <div className="fixed inset-0 flex items-start justify-center p-4 sm:p-6 overflow-y-auto">
-          <Transition.Child
-            as={Fragment}
-            enter="ease-out duration-200"
-            enterFrom="opacity-0 translate-y-2 scale-95"
-            enterTo="opacity-100 translate-y-0 scale-100"
-            leave="ease-in duration-150"
-            leaveFrom="opacity-100 translate-y-0 scale-100"
-            leaveTo="opacity-0 translate-y-2 scale-95"
-          >
-            <Dialog.Panel
-              className="w-full max-w-4xl rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 flex flex-col overflow-hidden"
-              // evita click-through
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Header */}
-              <div className="px-6 pt-5 pb-3 border-b">
-                <div className="flex items-start justify-between gap-3">
-                  <Dialog.Title className="text-lg font-semibold">
-                    Registrar Vehículo
-                  </Dialog.Title>
+          <div className="sm:col-span-2">
+            <span className={modalStyles.label}>Cliente</span>
+            <input
+              type="text"
+              placeholder="Buscar cliente…"
+              aria-label="Buscar cliente"
+              className={`${modalStyles.input} mt-1.5`}
+              value={form.clientName || ""}
+              onChange={(e) => {
+                const val = e.target.value;
+                setForm((p) => ({ ...p, clientName: val, clientId: "" }));
+              }}
+            />
+            <div className="mt-2 max-h-44 overflow-y-auto rounded-lg border border-border divide-y divide-border">
+              {filteredClients.map((c) => {
+                const selected = form.clientId === c.id;
+                return (
                   <button
                     type="button"
-                    onClick={onClose}
-                    aria-label="Cerrar"
-                    className="text-2xl leading-none px-2 rounded hover:bg-gray-100"
+                    key={c.id}
+                    onClick={() => setForm((p) => ({ ...p, clientId: c.id, clientName: c.name }))}
+                    className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors ${
+                      selected ? "bg-brand-muted font-semibold text-brand" : "hover:bg-muted"
+                    }`}
                   >
-                    &times;
+                    {c.name}
+                    {selected && <Check size={16} />}
                   </button>
-                </div>
-                <p className="text-sm text-gray-500">
-                  Completa los datos del vehículo. Este estilo coincide con “Registrar Nuevo Servicio”.
-                </p>
-              </div>
-
-              {/* Body */}
-              <div className="px-6 py-5">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  {/* Formulario (2/3) */}
-                  <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                    <Field label="Placa">
-                      <input
-                        name="plateNumber"
-                        placeholder="Ej. CA1234"
-                        className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        value={form.plateNumber}
-                        onChange={onChange}
-                        autoFocus
-                      />
-                    </Field>
-                    <Field label="Marca">
-                      <input
-                        name="brand"
-                        placeholder="Toyota, Hyundai…"
-                        className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        value={form.brand}
-                        onChange={onChange}
-                      />
-                    </Field>
-
-                    <Field label="Modelo">
-                      <input
-                        name="model"
-                        placeholder="Corolla, Tucson…"
-                        className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        value={form.model}
-                        onChange={onChange}
-                      />
-                    </Field>
-                    <Field label="Año">
-                      <input
-                        name="year"
-                        type="number"
-                        placeholder="2018"
-                        className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        value={form.year}
-                        onChange={onChange}
-                      />
-                    </Field>
-
-                    <Field label="Color">
-                      <input
-                        name="color"
-                        placeholder="Blanco"
-                        className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        value={form.color}
-                        onChange={onChange}
-                      />
-                    </Field>
-                    <Field label="VIN">
-                      <input
-                        name="vin"
-                        placeholder="JTDBU4EE9B9…"
-                        className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        value={form.vin}
-                        onChange={onChange}
-                      />
-                    </Field>
-
-                    <Field label="Kilometraje">
-                      <input
-                        name="mileageAtRegistration"
-                        type="number"
-                        placeholder="78500"
-                        className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        value={form.mileageAtRegistration}
-                        onChange={onChange}
-                      />
-                    </Field>
-
-                    <Field label="Cliente">
-                      <input
-                        type="text"
-                        placeholder="Buscar cliente..."
-                        className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mb-1"
-                        value={form.clientName || ""}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setForm((p) => ({
-                            ...p,
-                            clientName: val,
-                            clientId: "",
-                          }));
-                        }}
-                      />
-                      <div className="max-h-40 overflow-y-auto border rounded-lg">
-                        {clients
-                          .filter((c) =>
-                            (form.clientName || "")
-                              .toLowerCase()
-                              .split(" ")
-                              .every((word) =>
-                                c.name.toLowerCase().includes(word)
-                              )
-                          )
-                          .map((c) => (
-                            <div
-                              key={c.id}
-                              onClick={() =>
-                                setForm((p) => ({
-                                  ...p,
-                                  clientId: c.id,
-                                  clientName: c.name,
-                                }))
-                              }
-                              className={`px-3 py-1 cursor-pointer hover:bg-blue-100 ${
-                                form.clientId === c.id
-                                  ? "bg-blue-50 font-semibold"
-                                  : ""
-                              }`}
-                            >
-                              {c.name}
-                            </div>
-                          ))}
-                        {clients.filter((c) =>
-                          (form.clientName || "")
-                            .toLowerCase()
-                            .split(" ")
-                            .every((word) =>
-                              c.name.toLowerCase().includes(word)
-                            )
-                        ).length === 0 && (
-                          <div className="px-3 py-1 text-gray-400 text-sm">
-                            No se encontraron resultados
-                          </div>
-                        )}
-                      </div>
-                    </Field>
-                  </div>
-
-                  {/* Imagen (1/3) */}
-                  <div className="lg:col-span-1">
-                    <div className="rounded-xl border p-4">
-                      <div className="text-sm font-medium">
-                        Imagen del Vehículo
-                      </div>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Opcional, aparecerá en el perfil del auto.
-                      </p>
-
-                      <label className="mt-3 block">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleImageUpload}
-                          className="block w-full text-sm"
-                        />
-                      </label>
-
-                      {uploading && (
-                        <div className="mt-2 text-xs text-gray-500">
-                          Subiendo…
-                        </div>
-                      )}
-
-                      {form.imageUrl ? (
-                        <img
-                          src={form.imageUrl}
-                          alt="Vista previa"
-                          className="mt-3 w-full aspect-video object-cover rounded-lg border"
-                        />
-                      ) : (
-                        <div className="mt-3 w-full aspect-video rounded-lg border bg-gray-50 grid place-items-center text-xs text-gray-400">
-                          Sin imagen
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="px-6 pb-5 pt-3 border-t flex justify-end gap-2">
-                <button
-                  onClick={onClose}
-                  className="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300"
-                  disabled={saving}
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={handleSubmit}
-                  disabled={!canSave}
-                  className={`px-4 py-2 rounded-xl text-white ${
-                    canSave
-                      ? "bg-blue-600 hover:bg-blue-700"
-                      : "bg-blue-300 cursor-not-allowed"
-                  }`}
-                >
-                  {saving ? "Guardando…" : "Registrar Vehículo"}
-                </button>
-              </div>
-            </Dialog.Panel>
-          </Transition.Child>
+                );
+              })}
+              {filteredClients.length === 0 && (
+                <div className="px-3 py-2 text-sm text-muted-foreground">No se encontraron resultados</div>
+              )}
+            </div>
+          </div>
         </div>
-      </Dialog>
-    </Transition>
-  );
-}
 
-/* helpers */
-function Field({ label, children }) {
-  return (
-    <label className="block">
-      <span className="text-[13px] text-gray-700">{label}</span>
-      <div className="mt-1">{children}</div>
-    </label>
+        {/* Imagen (1/3) */}
+        <div className="lg:col-span-1">
+          <div className="rounded-xl border border-border bg-muted/40 p-4">
+            <div className="text-sm font-semibold">Imagen del vehículo</div>
+            <p className="text-xs text-muted-foreground mt-1">Opcional, aparecerá en la ficha del auto.</p>
+
+            <label className="mt-3 block">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-brand-muted file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand hover:file:bg-brand/10"
+              />
+            </label>
+
+            {uploading && <div className="mt-2 text-xs text-muted-foreground animate-pulse">Subiendo…</div>}
+
+            {form.imageUrl ? (
+              <img
+                src={form.imageUrl}
+                alt="Vista previa"
+                className="animate-fade mt-3 w-full aspect-video object-cover rounded-lg border border-border"
+              />
+            ) : (
+              <div className="mt-3 w-full aspect-video rounded-lg border border-dashed border-border bg-card grid place-items-center text-xs text-muted-foreground">
+                Sin imagen
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </Modal>
   );
 }
