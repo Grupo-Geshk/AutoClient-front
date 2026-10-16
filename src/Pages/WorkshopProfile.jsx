@@ -1,12 +1,15 @@
 // src/Pages/WorkshopProfile.jsx
 import { useState, useEffect, useRef } from "react";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { getWorkshopProfile, updateWorkshopProfile } from "@/api/workshop";
 import { uploadImageToImgbb } from "@/api/imgbb";
 import { getSummary } from "@/api/dashboard";
 import InvoiceTemplatesModal from "@/components/Workshop/InvoiceTemplatesModal";
+import SecuritySection from "@/components/Workshop/SecuritySection";
 
 export default function WorkshopProfile() {
+  const { subdomain } = useParams();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -77,7 +80,7 @@ export default function WorkshopProfile() {
 
     try {
       setUploadingLogo(true);
-      const imageUrl = await uploadImageToImgbb(file);
+      const imageUrl = await uploadImageToImgbb(file, "logo");
       await updateWorkshopProfile({ logo: imageUrl });
       setProfile((prev) => ({ ...prev, logo: imageUrl }));
       toast.success("Logo actualizado");
@@ -141,8 +144,8 @@ export default function WorkshopProfile() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <Spinner className="w-10 h-10 text-violet-600" />
+      <div className="min-h-screen bg-muted/60 flex items-center justify-center">
+        <Spinner className="w-10 h-10 text-brand" />
       </div>
     );
   }
@@ -150,18 +153,13 @@ export default function WorkshopProfile() {
   const warnings = getWarnings();
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b">
-        <div className="max-w-5xl mx-auto px-4 py-6">
-          <h1 className="text-2xl font-bold text-gray-900">Configuración del Taller</h1>
-          <p className="text-gray-600 mt-1">
-            Administra la identidad, datos fiscales y configuración de tu taller
-          </p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-5xl">
+      {/* El título ("Perfil y configuración") ya lo muestra el encabezado */}
+      <p className="mb-6 text-sm text-muted-foreground">
+        Administra la identidad, datos fiscales y configuración de tu taller.
+      </p>
 
-      <main className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+      <div className="space-y-8">
         {/* Configuration Warnings */}
         {warnings.length > 0 && (
           <section className="space-y-2">
@@ -171,7 +169,7 @@ export default function WorkshopProfile() {
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl ${
                   warning.type === "warning"
                     ? "bg-amber-50 border border-amber-200 text-amber-800"
-                    : "bg-blue-50 border border-blue-200 text-blue-800"
+                    : "bg-brand-muted border border-brand/30 text-brand"
                 }`}
               >
                 {warning.type === "warning" ? (
@@ -186,16 +184,16 @@ export default function WorkshopProfile() {
         )}
 
         {/* Identity & Contact Section */}
-        <section className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <section className="bg-card rounded-2xl border border-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-border flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">Identidad y Contacto</h2>
-              <p className="text-sm text-gray-500">Información básica del taller</p>
+              <h2 className="text-lg font-semibold text-foreground">Identidad y contacto</h2>
+              <p className="text-sm text-muted-foreground">Información básica del taller</p>
             </div>
             {!editMode ? (
               <button
                 onClick={() => setEditMode(true)}
-                className="px-4 py-2 text-sm font-medium text-violet-600 hover:bg-violet-50 rounded-lg transition-colors"
+                className="px-4 py-2 text-sm font-medium text-brand hover:bg-brand-muted rounded-lg transition-colors"
               >
                 Editar
               </button>
@@ -204,14 +202,14 @@ export default function WorkshopProfile() {
                 <button
                   onClick={handleCancelEdit}
                   disabled={saving}
-                  className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted rounded-lg transition-colors disabled:opacity-50"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleSaveProfile}
                   disabled={saving}
-                  className="px-4 py-2 text-sm font-medium text-white bg-violet-600 hover:bg-violet-700 rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
+                  className="px-4 py-2 text-sm font-medium text-white bg-brand hover:bg-brand/90 rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
                 >
                   {saving && <Spinner className="w-4 h-4" />}
                   Guardar
@@ -225,9 +223,9 @@ export default function WorkshopProfile() {
               {/* Logo Upload */}
               <div className="flex flex-col items-center">
                 <div className="relative group">
-                  <div className="w-32 h-32 rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center overflow-hidden">
+                  <div className="w-32 h-32 rounded-2xl border-2 border-dashed border-input bg-muted/60 flex items-center justify-center overflow-hidden">
                     {uploadingLogo ? (
-                      <Spinner className="w-8 h-8 text-violet-600" />
+                      <Spinner className="w-8 h-8 text-brand" />
                     ) : profile?.logo ? (
                       <img
                         src={profile.logo}
@@ -235,7 +233,7 @@ export default function WorkshopProfile() {
                         className="w-full h-full object-contain"
                       />
                     ) : (
-                      <CameraIcon className="w-10 h-10 text-gray-400" />
+                      <CameraIcon className="w-10 h-10 text-muted-foreground" />
                     )}
                   </div>
                   <button
@@ -255,15 +253,21 @@ export default function WorkshopProfile() {
                     className="hidden"
                   />
                 </div>
-                <p className="text-xs text-gray-500 mt-2 text-center">
+                <p className="text-xs text-muted-foreground mt-2 text-center max-w-[180px]">
                   Haz clic para subir un logo
+                </p>
+                <p className="text-xs text-muted-foreground mt-1.5 text-center max-w-[190px] leading-relaxed">
+                  Recomendado: imagen <strong>cuadrada</strong> (1:1) en{" "}
+                  <strong>PNG con fondo transparente</strong> o blanco, de al
+                  menos 256×256 px y máx. 5 MB. Así se verá nítido en facturas
+                  y cotizaciones.
                 </p>
               </div>
 
               {/* Form Fields */}
               <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Nombre del Taller
                   </label>
                   {editMode ? (
@@ -271,15 +275,15 @@ export default function WorkshopProfile() {
                       type="text"
                       value={form.workshopName}
                       onChange={(e) => setForm({ ...form, workshopName: e.target.value })}
-                      className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+                      className="w-full border border-input rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-brand"
                     />
                   ) : (
-                    <p className="text-gray-900 py-2">{profile?.workshopName || "-"}</p>
+                    <p className="text-foreground py-2">{profile?.workshopName || "-"}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Correo Electrónico
                   </label>
                   {editMode ? (
@@ -287,15 +291,15 @@ export default function WorkshopProfile() {
                       type="email"
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+                      className="w-full border border-input rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-brand"
                     />
                   ) : (
-                    <p className="text-gray-900 py-2">{profile?.email || "-"}</p>
+                    <p className="text-foreground py-2">{profile?.email || "-"}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Teléfono
                   </label>
                   {editMode ? (
@@ -303,25 +307,25 @@ export default function WorkshopProfile() {
                       type="tel"
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                      className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+                      className="w-full border border-input rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-brand"
                     />
                   ) : (
-                    <p className="text-gray-900 py-2">{profile?.phone || "-"}</p>
+                    <p className="text-foreground py-2">{profile?.phone || "-"}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Subdominio
                   </label>
-                  <p className="text-gray-500 py-2 flex items-center gap-1">
+                  <p className="text-muted-foreground py-2 flex items-center gap-1">
                     <LockIcon className="w-4 h-4" />
                     {profile?.subdomain || "-"}
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Email de Notificaciones (BCC)
                   </label>
                   {editMode ? (
@@ -330,10 +334,10 @@ export default function WorkshopProfile() {
                       value={form.notificationEmail}
                       onChange={(e) => setForm({ ...form, notificationEmail: e.target.value })}
                       placeholder="copia@ejemplo.com"
-                      className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+                      className="w-full border border-input rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-brand"
                     />
                   ) : (
-                    <p className="text-gray-900 py-2">{profile?.notificationEmail || "-"}</p>
+                    <p className="text-foreground py-2">{profile?.notificationEmail || "-"}</p>
                   )}
                 </div>
               </div>
@@ -342,16 +346,16 @@ export default function WorkshopProfile() {
         </section>
 
         {/* Fiscal Data Section */}
-        <section className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100">
-            <h2 className="text-lg font-semibold text-gray-900">Datos Fiscales</h2>
-            <p className="text-sm text-gray-500">Información para facturas y documentos</p>
+        <section className="bg-card rounded-2xl border border-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-border">
+            <h2 className="text-lg font-semibold text-foreground">Datos fiscales</h2>
+            <p className="text-sm text-muted-foreground">Información para facturas y documentos</p>
           </div>
 
           <div className="p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   R.U.C.
                 </label>
                 {editMode ? (
@@ -360,15 +364,15 @@ export default function WorkshopProfile() {
                     value={form.ruc}
                     onChange={(e) => setForm({ ...form, ruc: e.target.value })}
                     placeholder="Ej: 4-248-714"
-                    className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+                    className="w-full border border-input rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-brand"
                   />
                 ) : (
-                  <p className="text-gray-900 py-2">{profile?.ruc || "-"}</p>
+                  <p className="text-foreground py-2">{profile?.ruc || "-"}</p>
                 )}
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   D.V.
                 </label>
                 {editMode ? (
@@ -377,15 +381,15 @@ export default function WorkshopProfile() {
                     value={form.dv}
                     onChange={(e) => setForm({ ...form, dv: e.target.value })}
                     placeholder="Ej: 18"
-                    className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+                    className="w-full border border-input rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-brand"
                   />
                 ) : (
-                  <p className="text-gray-900 py-2">{profile?.dv || "-"}</p>
+                  <p className="text-foreground py-2">{profile?.dv || "-"}</p>
                 )}
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Dirección
                 </label>
                 {editMode ? (
@@ -394,15 +398,15 @@ export default function WorkshopProfile() {
                     value={form.address}
                     onChange={(e) => setForm({ ...form, address: e.target.value })}
                     placeholder="Dirección completa del taller"
-                    className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+                    className="w-full border border-input rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-brand"
                   />
                 ) : (
-                  <p className="text-gray-900 py-2">{profile?.address || "-"}</p>
+                  <p className="text-foreground py-2">{profile?.address || "-"}</p>
                 )}
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Descripción del Negocio
                 </label>
                 {editMode ? (
@@ -411,10 +415,10 @@ export default function WorkshopProfile() {
                     onChange={(e) => setForm({ ...form, businessDescription: e.target.value })}
                     rows={2}
                     placeholder="Actividad económica del negocio"
-                    className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500 resize-none"
+                    className="w-full border border-input rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-brand resize-none"
                   />
                 ) : (
-                  <p className="text-gray-900 py-2">{profile?.businessDescription || "-"}</p>
+                  <p className="text-foreground py-2">{profile?.businessDescription || "-"}</p>
                 )}
               </div>
             </div>
@@ -422,17 +426,17 @@ export default function WorkshopProfile() {
         </section>
 
         {/* Invoice Templates Section */}
-        <section className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <section className="bg-card rounded-2xl border border-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-border flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">Plantillas de Factura</h2>
-              <p className="text-sm text-gray-500">
+              <h2 className="text-lg font-semibold text-foreground">Plantillas de factura</h2>
+              <p className="text-sm text-muted-foreground">
                 Gestiona las plantillas de datos para tus facturas
               </p>
             </div>
             <button
               onClick={() => setShowTemplatesModal(true)}
-              className="px-4 py-2 text-sm font-medium text-violet-600 hover:bg-violet-50 rounded-lg transition-colors flex items-center gap-2"
+              className="px-4 py-2 text-sm font-medium text-brand hover:bg-brand-muted rounded-lg transition-colors flex items-center gap-2"
             >
               <SettingsIcon className="w-4 h-4" />
               Gestionar
@@ -440,13 +444,13 @@ export default function WorkshopProfile() {
           </div>
 
           <div className="p-6">
-            <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-xl">
-              <div className="w-12 h-12 bg-violet-100 rounded-xl flex items-center justify-center">
-                <DocumentIcon className="w-6 h-6 text-violet-600" />
+            <div className="flex items-center gap-4 p-4 bg-muted/60 rounded-xl">
+              <div className="w-12 h-12 bg-brand-muted rounded-xl flex items-center justify-center">
+                <DocumentIcon className="w-6 h-6 text-brand" />
               </div>
               <div>
-                <p className="font-medium text-gray-900">Plantillas configuradas</p>
-                <p className="text-sm text-gray-500">
+                <p className="font-medium text-foreground">Plantillas configuradas</p>
+                <p className="text-sm text-muted-foreground">
                   Haz clic en "Gestionar" para ver, crear o editar plantillas
                 </p>
               </div>
@@ -454,11 +458,41 @@ export default function WorkshopProfile() {
           </div>
         </section>
 
+        {/* Preferences Section */}
+        <section className="bg-card rounded-2xl border border-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-border">
+            <h2 className="text-lg font-semibold text-foreground">Preferencias de la aplicación</h2>
+            <p className="text-sm text-muted-foreground">
+              Apariencia y comportamiento del panel
+            </p>
+          </div>
+
+          <div className="p-6 space-y-3">
+            {/* Notificaciones */}
+            <div className="flex items-center justify-between gap-4 p-4 bg-muted/60 rounded-xl">
+              <div>
+                <p className="font-medium text-foreground">Notificaciones automáticas</p>
+                <p className="text-sm text-muted-foreground">
+                  Correos de "auto listo" y recordatorios de próximo servicio
+                </p>
+              </div>
+              <Link
+                to={`/${subdomain}/notificaciones`}
+                className="px-4 py-2 text-sm font-medium text-brand hover:bg-brand-muted rounded-lg transition-colors whitespace-nowrap"
+              >
+                Configurar
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <SecuritySection />
+
         {/* Metrics Section */}
-        <section className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100">
-            <h2 className="text-lg font-semibold text-gray-900">Resumen Operativo</h2>
-            <p className="text-sm text-gray-500">Estadísticas generales del taller (solo lectura)</p>
+        <section className="bg-card rounded-2xl border border-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-border">
+            <h2 className="text-lg font-semibold text-foreground">Resumen operativo</h2>
+            <p className="text-sm text-muted-foreground">Estadísticas generales del taller (solo lectura)</p>
           </div>
 
           <div className="p-6">
@@ -486,7 +520,7 @@ export default function WorkshopProfile() {
             </div>
           </div>
         </section>
-      </main>
+      </div>
 
       {/* Invoice Templates Modal */}
       <InvoiceTemplatesModal
@@ -502,14 +536,14 @@ export default function WorkshopProfile() {
 
 function MetricCard({ label, value, icon }) {
   return (
-    <div className="p-4 bg-gray-50 rounded-xl">
+    <div className="p-4 bg-muted/60 rounded-xl">
       <div className="flex items-center gap-3 mb-2">
-        <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center shadow-sm">
+        <div className="w-8 h-8 bg-card rounded-lg flex items-center justify-center shadow-sm">
           {icon}
         </div>
       </div>
-      <p className="text-2xl font-bold text-gray-900">{value}</p>
-      <p className="text-sm text-gray-500">{label}</p>
+      <p className="text-2xl font-bold text-foreground">{value}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
     </div>
   );
 }
@@ -577,7 +611,7 @@ function DocumentIcon({ className }) {
 
 function InvoiceMetricIcon() {
   return (
-    <svg className="w-4 h-4 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <svg className="w-4 h-4 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
     </svg>
   );
@@ -585,7 +619,7 @@ function InvoiceMetricIcon() {
 
 function ClientMetricIcon() {
   return (
-    <svg className="w-4 h-4 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <svg className="w-4 h-4 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
     </svg>
   );
@@ -593,7 +627,7 @@ function ClientMetricIcon() {
 
 function WorkerMetricIcon() {
   return (
-    <svg className="w-4 h-4 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <svg className="w-4 h-4 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
     </svg>
   );
@@ -601,7 +635,7 @@ function WorkerMetricIcon() {
 
 function VehicleMetricIcon() {
   return (
-    <svg className="w-4 h-4 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <svg className="w-4 h-4 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h8m-8 5h8m-4 5v-5m-8 9h16a1 1 0 001-1v-4a1 1 0 00-.293-.707l-3-3A1 1 0 0017 7H7a1 1 0 00-.707.293l-3 3A1 1 0 003 11v4a1 1 0 001 1h1m13-1h1" />
     </svg>
   );
