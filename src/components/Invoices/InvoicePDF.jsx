@@ -280,6 +280,27 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
 
+  // Notes section
+  notesSection: {
+    marginTop: 20,
+  },
+
+  notesLabel: {
+    fontSize: 9,
+    fontWeight: 'bold',
+    color: '#0c1632',
+    marginBottom: 4,
+  },
+
+  notesText: {
+    fontSize: 9,
+    color: '#1a1a1a',
+    lineHeight: 1.5,
+    padding: 8,
+    border: '1 solid #d0d0d0',
+    borderRadius: 2,
+  },
+
   // Signature section
   signatureSection: {
     marginTop: 48,
@@ -330,9 +351,27 @@ const styles = StyleSheet.create({
  * @param {string} props.data.receivedBy - Name of person who received
  * @param {string} props.data.ruc - Company RUC number
  * @param {string} props.data.currency - Currency symbol (default: '$')
+ * @param {Object} props.workshop - Workshop profile (workshopName, ruc, dv, businessDescription, address, phone)
  * @param {string} props.logoSrc - Logo image source (base64 or URL)
  */
-const InvoicePDF = ({ data = {}, logoSrc }) => {
+const InvoicePDF = ({ data = {}, workshop = null, logoSrc }) => {
+  // Identidad del taller (perfil de Configuración) con respaldo legado
+  const brandName =
+    (workshop?.workshopName || 'AUTO SERVICIOS DIÓGENES').toUpperCase();
+  const brandRucLine = workshop
+    ? workshop.ruc
+      ? `R.U.C. ${workshop.ruc}${workshop.dv ? ` D.V. ${workshop.dv}` : ''}`
+      : ''
+    : `R.U.C. ${safeText(data.ruc) || '4-248-714 D.V. 18'}`;
+  const brandDescription = workshop
+    ? workshop.businessDescription || ''
+    : 'Ventas al por menor de partes, piezas y accesorios de vehículos y automotores';
+  const brandContactLine = workshop
+    ? [workshop.address, workshop.phone && `Tel. ${workshop.phone}`]
+        .filter(Boolean)
+        .join(' • ')
+    : 'Los Anastacios, Urbanización Rinco Largo • Calle Principal, Casa 2X • Tel. 507 66238950';
+
   // Extract and validate data
   const client = data.client || {};
   const dateObj = data.date || {};
@@ -371,16 +410,16 @@ const InvoicePDF = ({ data = {}, logoSrc }) => {
               />
             )}
             <View style={[styles.companyInfo, logoSrc && { marginLeft: 12 }]}>
-              <Text style={styles.companyName}>AUTO SERVICIOS DIÓGENES</Text>
-              <Text style={styles.companyDetail}>
-                R.U.C. {safeText(data.ruc) || '4-248-714 D.V. 18'}
-              </Text>
-              <Text style={styles.companyDetail}>
-                Ventas al por menor de partes, piezas y accesorios de vehículos y automotores
-              </Text>
-              <Text style={styles.companyDetail}>
-                Los Anastacios, Urbanización Rinco Largo • Calle Principal, Casa 2X • Tel. 507 66238950
-              </Text>
+              <Text style={styles.companyName}>{brandName}</Text>
+              {brandRucLine ? (
+                <Text style={styles.companyDetail}>{brandRucLine}</Text>
+              ) : null}
+              {brandDescription ? (
+                <Text style={styles.companyDetail}>{brandDescription}</Text>
+              ) : null}
+              {brandContactLine ? (
+                <Text style={styles.companyDetail}>{brandContactLine}</Text>
+              ) : null}
             </View>
           </View>
 
@@ -490,6 +529,14 @@ const InvoicePDF = ({ data = {}, logoSrc }) => {
           </View>
         </View>
 
+        {/* Notes */}
+        {data.notes && (
+          <View style={styles.notesSection}>
+            <Text style={styles.notesLabel}>NOTAS</Text>
+            <Text style={styles.notesText}>{safeText(data.notes)}</Text>
+          </View>
+        )}
+
         {/* Signature */}
         {data.receivedBy && (
           <View style={styles.signatureSection}>
@@ -505,7 +552,9 @@ const InvoicePDF = ({ data = {}, logoSrc }) => {
         {/* Footer */}
         <View style={styles.footer}>
           <Text>
-            Documento generado electrónicamente • Auto Servicios Diógenes • R.U.C. 4-248-714 D.V. 18
+            {['Documento generado electrónicamente', brandName, brandRucLine]
+              .filter(Boolean)
+              .join(' • ')}
           </Text>
         </View>
       </Page>

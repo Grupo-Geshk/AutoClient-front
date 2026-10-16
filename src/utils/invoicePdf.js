@@ -61,7 +61,7 @@ export async function generarFacturaPDF(factura) {
     punit_x:      341 + NUDGE_X,   // borde izq. de columna P.Unit.
     punit_r:      410 + NUDGE_X,   // borde der. (para alinear a la derecha)
     total_x:      462 + NUDGE_X,   // borde izq. de columna Total
-    total_r:      522 + NUDGE_X,   // borde der.
+    col_total_r:  522 + NUDGE_X,   // borde der.
 
     // Totales
     subtotal_r:   508 + NUDGE_X,   subtotal_y: 690 + NUDGE_Y,
@@ -152,7 +152,7 @@ export async function generarFacturaPDF(factura) {
     const pu = fmt(it.unitPrice ?? 0);
     const to = fmt((it.qty || 1) * (it.unitPrice || 0));
     textRight(pu, POS.punit_r, rowY);
-    textRight(to, POS.total_r, rowY);
+    textRight(to, POS.col_total_r, rowY);
 
     rowY += lines.length * POS.lh;
   }

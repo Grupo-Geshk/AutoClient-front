@@ -1,5 +1,7 @@
 // src/components/Workshop/InvoiceTemplatesModal.jsx
 import { useState, useEffect } from "react";
+import Modal from "@/components/ui/Modal";
+import { modalStyles } from "@/components/ui/modalStyles";
 import { toast } from "react-toastify";
 import {
   listInvoiceTemplates,
@@ -82,106 +84,77 @@ export default function InvoiceTemplatesModal({ isOpen, onClose, onUpdate }) {
     }
   };
 
-  if (!isOpen) return null;
+  const showList = editingTemplate === null && !isCreating;
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      size="lg"
+      title="Plantillas de factura"
+      description="Gestiona las plantillas de datos fiscales para tus facturas."
+      footer={
+        showList && templates.length > 0 ? (
+          <button onClick={() => setIsCreating(true)} className={modalStyles.primary}>
+            <PlusIcon />
+            Nueva plantilla
+          </button>
+        ) : null
+      }
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-      >
-        {/* Header */}
-        <div className="bg-gradient-to-r from-violet-600 to-violet-700 px-6 py-5 flex-shrink-0">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-xl font-bold text-white">Plantillas de Factura</h2>
-              <p className="text-violet-100 text-sm mt-1">
-                Gestiona las plantillas de datos fiscales para tus facturas
-              </p>
+
+      {editingTemplate !== null || isCreating ? (
+        <TemplateForm
+          template={editingTemplate}
+          onSave={handleSaveTemplate}
+          onCancel={() => {
+            setEditingTemplate(null);
+            setIsCreating(false);
+          }}
+        />
+      ) : (
+        <>
+          {/* Templates List */}
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Spinner className="w-8 h-8 text-brand" />
             </div>
-            <button
-              onClick={onClose}
-              className="text-white/80 hover:text-white transition-colors"
-            >
-              <CloseIcon />
-            </button>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
-          {editingTemplate !== null || isCreating ? (
-            <TemplateForm
-              template={editingTemplate}
-              onSave={handleSaveTemplate}
-              onCancel={() => {
-                setEditingTemplate(null);
-                setIsCreating(false);
-              }}
-            />
+          ) : templates.length === 0 ? (
+            <div className="text-center py-12">
+              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                <DocumentIcon className="w-8 h-8 text-muted-foreground/70" />
+              </div>
+              <h3 className="text-lg font-medium text-foreground mb-2">
+                Sin plantillas
+              </h3>
+              <p className="text-muted-foreground text-sm mb-6">
+                Crea una plantilla para almacenar tus datos fiscales
+              </p>
+              <button
+                onClick={() => setIsCreating(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand/90 transition-colors"
+              >
+                <PlusIcon />
+                Crear Plantilla
+              </button>
+            </div>
           ) : (
-            <>
-              {/* Templates List */}
-              {loading ? (
-                <div className="flex items-center justify-center py-12">
-                  <Spinner className="w-8 h-8 text-violet-600" />
-                </div>
-              ) : templates.length === 0 ? (
-                <div className="text-center py-12">
-                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <DocumentIcon className="w-8 h-8 text-gray-400" />
-                  </div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">
-                    Sin plantillas
-                  </h3>
-                  <p className="text-gray-500 text-sm mb-6">
-                    Crea una plantilla para almacenar tus datos fiscales
-                  </p>
-                  <button
-                    onClick={() => setIsCreating(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors"
-                  >
-                    <PlusIcon />
-                    Crear Plantilla
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {templates.map((template, index) => (
-                    <TemplateCard
-                      key={template.id}
-                      template={template}
-                      index={index}
-                      onEdit={() => setEditingTemplate(template)}
-                      onActivate={() => handleActivate(template)}
-                      onDelete={() => handleDelete(template)}
-                    />
-                  ))}
-                </div>
-              )}
-            </>
+            <div className="space-y-3">
+              {templates.map((template, index) => (
+                <TemplateCard
+                  key={template.id}
+                  template={template}
+                  index={index}
+                  onEdit={() => setEditingTemplate(template)}
+                  onActivate={() => handleActivate(template)}
+                  onDelete={() => handleDelete(template)}
+                />
+              ))}
+            </div>
           )}
-        </div>
-
-        {/* Footer */}
-        {!editingTemplate && !isCreating && templates.length > 0 && (
-          <div className="flex-shrink-0 border-t border-gray-200 bg-gray-50 px-6 py-4">
-            <button
-              onClick={() => setIsCreating(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition-colors"
-            >
-              <PlusIcon />
-              Nueva Plantilla
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+    </Modal>
   );
 }
 
@@ -195,21 +168,21 @@ function TemplateCard({ template, index, onEdit, onActivate, onDelete }) {
     <div
       className={`border rounded-xl p-4 transition-all ${
         isActive
-          ? "border-violet-300 bg-violet-50 ring-1 ring-violet-200"
-          : "border-gray-200 bg-white hover:border-gray-300"
+          ? "border-brand/30 bg-brand-muted ring-1 ring-brand/20"
+          : "border-border bg-card hover:border-border"
       }`}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-2">
-            <h3 className="font-medium text-gray-900 truncate">{displayName}</h3>
+            <h3 className="font-medium text-foreground truncate">{displayName}</h3>
             {isActive && (
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
                 Activa
               </span>
             )}
           </div>
-          <div className="text-sm text-gray-600 space-y-1">
+          <div className="text-sm text-muted-foreground space-y-1">
             {template.ruc && (
               <p>
                 <span className="font-medium">RUC:</span> {template.ruc}
@@ -234,7 +207,7 @@ function TemplateCard({ template, index, onEdit, onActivate, onDelete }) {
           {!isActive && (
             <button
               onClick={onActivate}
-              className="p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+              className="p-2 text-muted-foreground hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
               title="Activar plantilla"
             >
               <CheckIcon className="w-5 h-5" />
@@ -242,14 +215,14 @@ function TemplateCard({ template, index, onEdit, onActivate, onDelete }) {
           )}
           <button
             onClick={onEdit}
-            className="p-2 text-gray-500 hover:text-violet-600 hover:bg-violet-50 rounded-lg transition-colors"
+            className="p-2 text-muted-foreground hover:text-brand hover:bg-brand-muted rounded-lg transition-colors"
             title="Editar"
           >
             <EditIcon className="w-5 h-5" />
           </button>
           <button
             onClick={onDelete}
-            className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+            className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-lg transition-colors"
             title="Eliminar"
           >
             <TrashIcon className="w-5 h-5" />
@@ -294,18 +267,18 @@ function TemplateForm({ template, onSave, onCancel }) {
         <button
           type="button"
           onClick={onCancel}
-          className="p-1 text-gray-500 hover:text-gray-700 transition-colors"
+          className="p-1 text-muted-foreground hover:text-foreground/80 transition-colors"
         >
           <ArrowLeftIcon className="w-5 h-5" />
         </button>
-        <h3 className="text-lg font-medium text-gray-900">
+        <h3 className="text-lg font-medium text-foreground">
           {template?.id ? "Editar Plantilla" : "Nueva Plantilla"}
         </h3>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-foreground/80 mb-1">
             Nombre de la plantilla
           </label>
           <input
@@ -314,12 +287,12 @@ function TemplateForm({ template, onSave, onCancel }) {
             value={form.name}
             onChange={handleChange}
             placeholder="Ej: Plantilla Principal"
-            className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+            className="w-full border border-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-foreground/80 mb-1">
             R.U.C.
           </label>
           <input
@@ -328,12 +301,12 @@ function TemplateForm({ template, onSave, onCancel }) {
             value={form.ruc}
             onChange={handleChange}
             placeholder="Ej: 4-248-714"
-            className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+            className="w-full border border-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-foreground/80 mb-1">
             D.V.
           </label>
           <input
@@ -342,12 +315,12 @@ function TemplateForm({ template, onSave, onCancel }) {
             value={form.dv}
             onChange={handleChange}
             placeholder="Ej: 18"
-            className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+            className="w-full border border-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-foreground/80 mb-1">
             Teléfono
           </label>
           <input
@@ -356,12 +329,12 @@ function TemplateForm({ template, onSave, onCancel }) {
             value={form.phone}
             onChange={handleChange}
             placeholder="Ej: 507 6623-8950"
-            className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+            className="w-full border border-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
           />
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-foreground/80 mb-1">
             Dirección
           </label>
           <input
@@ -370,12 +343,12 @@ function TemplateForm({ template, onSave, onCancel }) {
             value={form.address}
             onChange={handleChange}
             placeholder="Ej: Los Anastacios, Urbanización Rincón Largo..."
-            className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500"
+            className="w-full border border-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
           />
         </div>
 
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-foreground/80 mb-1">
             Descripción del negocio
           </label>
           <textarea
@@ -384,7 +357,7 @@ function TemplateForm({ template, onSave, onCancel }) {
             onChange={handleChange}
             rows={2}
             placeholder="Ej: Ventas al por menor de partes, piezas y accesorios..."
-            className="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-violet-500 resize-none"
+            className="w-full border border-border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand resize-none"
           />
         </div>
       </div>
@@ -395,14 +368,14 @@ function TemplateForm({ template, onSave, onCancel }) {
           type="button"
           onClick={onCancel}
           disabled={loading}
-          className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
+          className="px-4 py-2 text-sm font-medium text-foreground/80 bg-muted rounded-lg hover:bg-muted transition-colors disabled:opacity-50"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={loading}
-          className="px-4 py-2 text-sm font-medium text-white bg-violet-600 rounded-lg hover:bg-violet-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+          className="px-4 py-2 text-sm font-medium text-white bg-brand rounded-lg hover:bg-brand/90 transition-colors disabled:opacity-50 flex items-center gap-2"
         >
           {loading && <Spinner className="w-4 h-4" />}
           {template?.id ? "Guardar Cambios" : "Crear Plantilla"}
