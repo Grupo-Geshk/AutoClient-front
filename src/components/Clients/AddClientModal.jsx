@@ -1,6 +1,7 @@
 // components/Clients/AddClientModal.jsx
 import { useState, useEffect } from "react";
-import { Dialog } from "@headlessui/react";
+import Modal from "@/components/ui/Modal";
+import { modalStyles } from "@/components/ui/modalStyles";
 import { createClient } from "@/api/clients";
 import { toast } from "react-toastify";
 
@@ -125,135 +126,92 @@ export default function AddClientModal({ isOpen, onClose, onClientAdded }) {
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <Dialog
+    <Modal
       open={isOpen}
       onClose={onClose}
-      className="fixed inset-0 z-50"
-      aria-labelledby="modal-title"
+      size="lg"
+      closeOnBackdrop={false}
+      title="Nuevo cliente"
+      description="Registra la información del nuevo cliente."
+      footer={
+        <>
+          <button type="button" onClick={onClose} disabled={loading} className={modalStyles.secondary}>
+            Cancelar
+          </button>
+          <button type="submit" form="client-form" disabled={loading} className={modalStyles.primary}>
+            {loading ? (
+              <>
+                <Spinner />
+                <span>Guardando…</span>
+              </>
+            ) : (
+              <>
+                <SaveIcon />
+                <span>Guardar cliente</span>
+              </>
+            )}
+          </button>
+        </>
+      }
     >
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
-      <div className="fixed inset-0 flex items-center justify-center p-4 sm:p-6">
-        <Dialog.Panel className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden animate-fadeIn flex flex-col max-h-screen sm:max-h-[90vh]">
-          {/* Fixed Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-5 flex-shrink-0">
-            <Dialog.Title id="modal-title" className="text-2xl font-bold text-white">
-              Nuevo Cliente
-            </Dialog.Title>
-            <p className="text-blue-100 text-sm mt-1">
-              Registre la información del nuevo cliente
-            </p>
+      <form id="client-form" onSubmit={handleSubmit} className="space-y-6">
+        <section>
+          <SectionTitle>Información personal</SectionTitle>
+          <InputField
+            label="Nombre completo"
+            name="name"
+            value={form.name}
+            onChange={handleChange}
+            onBlur={() => handleBlur("name")}
+            error={touched.name && errors.name}
+            required
+            placeholder="Ej: María González"
+            autoFocus
+          />
+        </section>
+
+        <section>
+          <SectionTitle>Información de contacto</SectionTitle>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <InputField
+              label="Teléfono"
+              name="phone"
+              type="tel"
+              value={form.phone}
+              onChange={handleChange}
+              onBlur={() => handleBlur("phone")}
+              error={touched.phone && errors.phone}
+              required
+              placeholder="Ej: 6123-4567"
+              helperText="Formato: NNNN-NNNN"
+            />
+            <InputField
+              label="Correo electrónico"
+              name="email"
+              type="email"
+              value={form.email}
+              onChange={handleChange}
+              onBlur={() => handleBlur("email")}
+              error={touched.email && errors.email}
+              placeholder="Ej: maria@ejemplo.com"
+              helperText="Opcional"
+            />
+            <div className="md:col-span-2">
+              <InputField
+                label="Dirección"
+                name="address"
+                value={form.address}
+                onChange={handleChange}
+                onBlur={() => handleBlur("address")}
+                placeholder="Ej: Calle 50, Edificio XYZ, Apto 101"
+                helperText="Opcional"
+              />
+            </div>
           </div>
-
-          {/* Scrollable Content Area */}
-          <div className="flex-1 overflow-y-auto overscroll-contain">
-            <form id="client-form" onSubmit={handleSubmit} className="p-6 pb-0">
-              {/* Personal Information Section */}
-              <div className="mb-6">
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3 flex items-center gap-2">
-                  <span className="w-1 h-4 bg-blue-600 rounded"></span>
-                  Información Personal
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="md:col-span-2">
-                    <InputField
-                      label="Nombre completo"
-                      name="name"
-                      value={form.name}
-                      onChange={handleChange}
-                      onBlur={() => handleBlur("name")}
-                      error={touched.name && errors.name}
-                      required
-                      placeholder="Ej: María González"
-                      autoFocus
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Contact Information Section */}
-              <div className="mb-6">
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3 flex items-center gap-2">
-                  <span className="w-1 h-4 bg-blue-600 rounded"></span>
-                  Información de Contacto
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <InputField
-                    label="Teléfono"
-                    name="phone"
-                    type="tel"
-                    value={form.phone}
-                    onChange={handleChange}
-                    onBlur={() => handleBlur("phone")}
-                    error={touched.phone && errors.phone}
-                    required
-                    placeholder="Ej: 6123-4567"
-                    helperText="Formato: NNNN-NNNN"
-                  />
-                  <InputField
-                    label="Correo electrónico"
-                    name="email"
-                    type="email"
-                    value={form.email}
-                    onChange={handleChange}
-                    onBlur={() => handleBlur("email")}
-                    error={touched.email && errors.email}
-                    placeholder="Ej: maria@ejemplo.com"
-                    helperText="Opcional"
-                  />
-                  <div className="md:col-span-2">
-                    <InputField
-                      label="Dirección"
-                      name="address"
-                      value={form.address}
-                      onChange={handleChange}
-                      onBlur={() => handleBlur("address")}
-                      placeholder="Ej: Calle 50, Edificio XYZ, Apto 101"
-                      helperText="Opcional"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Spacer to ensure last field is visible above sticky footer */}
-              <div className="h-6"></div>
-            </form>
-          </div>
-
-          {/* Fixed Footer */}
-          <div className="flex-shrink-0 border-t border-gray-200 bg-white px-6 py-4 flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              className="px-5 py-2.5 rounded-xl text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="client-form"
-              disabled={loading}
-              className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 transition-all disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-lg shadow-blue-500/30 flex items-center gap-2"
-            >
-              {loading ? (
-                <>
-                  <Spinner />
-                  <span>Guardando...</span>
-                </>
-              ) : (
-                <>
-                  <SaveIcon />
-                  <span>Guardar Cliente</span>
-                </>
-              )}
-            </button>
-          </div>
-        </Dialog.Panel>
-      </div>
-    </Dialog>
+        </section>
+      </form>
+    </Modal>
   );
 }
 
@@ -274,9 +232,13 @@ function InputField({
 }) {
   return (
     <label className="block">
-      <span className="text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
+      <span className={`${modalStyles.label} flex items-center gap-1`}>
         {label}
-        {required && <span className="text-red-500" aria-label="required">*</span>}
+        {required && (
+          <span className="text-destructive" aria-hidden="true">
+            *
+          </span>
+        )}
       </span>
       <input
         type={type}
@@ -290,24 +252,31 @@ function InputField({
         aria-required={required}
         aria-invalid={!!error}
         aria-describedby={error ? `${name}-error` : helperText ? `${name}-helper` : undefined}
-        className={`mt-1 w-full border rounded-xl px-3.5 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 ${
-          error
-            ? "border-red-300 focus:border-red-500 focus:ring-red-200 bg-red-50"
-            : "border-gray-300 focus:border-blue-500 focus:ring-blue-200"
+        className={`mt-1.5 ${modalStyles.input} ${
+          error ? "border-destructive/60 bg-destructive/5 focus:border-destructive focus:ring-destructive/20" : ""
         }`}
       />
       {error && (
-        <p id={`${name}-error`} className="mt-1.5 text-xs text-red-600 flex items-center gap-1" role="alert">
+        <p id={`${name}-error`} className="animate-fade mt-1.5 text-xs text-destructive flex items-center gap-1" role="alert">
           <ErrorIcon />
           {error}
         </p>
       )}
       {!error && helperText && (
-        <p id={`${name}-helper`} className="mt-1.5 text-xs text-gray-500">
+        <p id={`${name}-helper`} className="mt-1.5 text-xs text-muted-foreground">
           {helperText}
         </p>
       )}
     </label>
+  );
+}
+
+function SectionTitle({ children }) {
+  return (
+    <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-foreground">
+      <span className="h-3.5 w-1 rounded-full bg-signal" />
+      {children}
+    </h3>
   );
 }
 

@@ -1,5 +1,8 @@
 // src/pages/ClientPage.jsx
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Search, X, Plus } from "lucide-react";
+import Pagination from "@/components/ui/Pagination";
 import { getClients } from "@/api/clients";
 import ClientCard from "@/components/Clients/ClientCard";
 import AddClientModal from "@/components/Clients/AddClientModal";
@@ -8,7 +11,9 @@ export default function ClientPage() {
   const [clients, setClients] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
-  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // ?nuevo=1 (acción rápida desde Inicio) abre el alta directamente
+  const [addModalOpen, setAddModalOpen] = useState(() => searchParams.get("nuevo") === "1");
   const debounceRef = useRef(null);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 9;
@@ -95,110 +100,75 @@ export default function ClientPage() {
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
-        {/* caja de totales */}
-        <div>
-          <p className="text-sm text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-4 py-2 rounded-full border border-gray-300/60 dark:border-gray-700/60 shadow-sm">
-            Total de Clientes: <span className="font-semibold">{total}</span>
-            {search && <> • Coincidencias para “{search}”</>}
-          </p>
+      {/* Barra de herramientas: búsqueda + alta (mismo patrón que Servicios) */}
+      <section className="rounded-2xl border border-border bg-card p-3 sm:p-4 mb-4">
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por nombre o teléfono…"
+              aria-label="Buscar clientes"
+              className="w-full h-10 rounded-lg border border-border bg-background pl-9 pr-9 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center w-7 h-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Limpiar búsqueda"
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+          <button
+            className="pressable shrink-0 inline-flex items-center justify-center gap-2 h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand/90"
+            onClick={() => setAddModalOpen(true)}
+          >
+            <Plus size={16} /> Nuevo cliente
+          </button>
         </div>
+      </section>
 
-        {/* buscador estilizado */}
-        <div className="w-full sm:w-[420px] relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
-            {/* icono lupa (heroicon) */}
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="w-5 h-5 text-gray-400"
-            >
-              <path
-                fillRule="evenodd"
-                d="M10.5 3.75a6.75 6.75 0 1 0 4.252 11.938l3.78 3.78a.75.75 0 1 0 1.06-1.06l-3.78-3.78A6.75 6.75 0 0 0 10.5 3.75Zm-5.25 6.75a5.25 5.25 0 1 1 10.5 0 5.25 5.25 0 0 1-10.5 0Z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </span>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Busca por nombre o teléfono"
-            className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-gray-300/70 dark:border-slate-700/70
-                       text-sm text-gray-800 dark:text-gray-100 placeholder:text-gray-400
-                       focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/60 transition"
-          />
-          {search && (
-            <button
-              onClick={() => setSearch("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xs rounded-lg
-                         bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
-              title="Limpiar"
-            >
-              Limpiar
-            </button>
-          )}
-          {loading && (
-            <span className="absolute right-20 top-1/2 -translate-y-1/2 text-xs text-gray-400">
-              buscando…
-            </span>
-          )}
-        </div>
-
-        <button
-          className="whitespace-nowrap bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 transition shadow-sm"
-          onClick={() => setAddModalOpen(true)}
-        >
-          + Nuevo Cliente
-        </button>
-      </div>
+      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
+        {loading ? (
+          <span className="animate-pulse">Buscando…</span>
+        ) : (
+          <>
+            {total} {total === 1 ? "cliente" : "clientes"}
+            {search && <> para “{search}”</>}
+          </>
+        )}
+      </p>
 
       {/* grid de resultados */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {paginated.map((c) => (
-          <ClientCard key={c.id} client={c} />
+      <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
+        {paginated.map((c, i) => (
+          <ClientCard
+            key={c.id}
+            client={c}
+            style={{ "--i": i }}
+            onReloadClients={() => fetchClients(search)}
+          />
         ))}
-        {!loading && clients.length === 0 && (
-          <p className="text-gray-500 col-span-full text-center">
-            No se encontraron clientes.
-          </p>
-        )}
       </div>
-       {/* Paginación */}
-      {clients.length > 0 && (
-        <div className="flex items-center justify-center gap-1 mt-6">
-          <button
-            className="px-3 py-2 rounded-md border border-gray-300 bg-white disabled:opacity-40"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
-          >
-            Anterior
-          </button>
-          {Array.from({ length: totalPages }).map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setPage(i + 1)}
-              className={`px-3 py-2 rounded-md border border-gray-300 ${
-                page === i + 1 ? "bg-gray-200 font-semibold" : "bg-white hover:bg-gray-100"
-              }`}
-            >
-              {i + 1}
-            </button>
-          ))}
-          <button
-            className="px-3 py-2 rounded-md border border-gray-300 bg-white disabled:opacity-40"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-          >
-            Siguiente
-          </button>
+      {!loading && clients.length === 0 && (
+        <div className="animate-fade rounded-2xl border border-dashed border-border bg-card p-10 text-center">
+          <p className="font-semibold">No se encontraron clientes</p>
+          <p className="mt-1 text-sm text-muted-foreground">Prueba con otro nombre o teléfono.</p>
         </div>
       )}
 
+      {clients.length > 0 && <Pagination page={page} totalPages={totalPages} onPage={setPage} />}
+
       <AddClientModal
         isOpen={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
+        onClose={() => {
+          setAddModalOpen(false);
+          if (searchParams.has("nuevo")) setSearchParams({}, { replace: true });
+        }}
         onClientAdded={() => fetchClients(search)}
       />
     </>

@@ -1,109 +1,80 @@
-// src/components/ClientCard.jsx
+// src/components/Clients/ClientCard.jsx
 import { useState } from "react";
-import ClientDetailsModal from "./ClientDetailsModal";
+import { useNavigate, useParams } from "react-router-dom";
 import AddVehicleModal from "../Car/AddVehicleModal";
 import { CarIcon } from "@/components/icons/ClientsIcons";
 
-export default function ClientCard({ client, onAddVehicle, onReloadClients }) {
-  const [openModal, setOpenModal] = useState(false);
+export default function ClientCard({ client, onReloadClients, style }) {
+  const navigate = useNavigate();
+  const { subdomain } = useParams();
   const [addVehicleOpen, setAddVehicleOpen] = useState(false);
 
   // Inicial del nombre
   const initial = client.name ? client.name.charAt(0).toUpperCase() : "?";
 
-  // Vehicle count with safe fallback
-  const vehicleCount =
-    client.vehiclesCount ??
-    client.totalVehicles ??
-    client.vehicles?.length ??
-    0;
-
-  const vehicleLabel = vehicleCount === 1 ? "1 vehículo" : `${vehicleCount} vehículos`;
+  const goToDetail = () => navigate(`/${subdomain}/clientes/${client.id}`);
 
   const handleAddVehicle = (e) => {
     e.stopPropagation();
     setAddVehicleOpen(true);
   };
 
-  const handleViewDetails = (e) => {
-    e.stopPropagation();
-    setOpenModal(true);
-  };
-
-  const handleVehicleAdded = () => {
-    // Reload clients list when new vehicle is added
-    onReloadClients?.();
-  };
-
   return (
     <>
       <div
-        className="bg-white shadow-md rounded-2xl p-6 w-full cursor-pointer hover:shadow-lg transition-shadow duration-200 relative"
-        onClick={() => setOpenModal(true)}
+        role="link"
+        tabIndex={0}
+        style={style}
+        className="animate-enter lift bg-card border border-border rounded-2xl p-5 w-full cursor-pointer hover:border-brand/30 relative group"
+        onClick={goToDetail}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && e.key === "Enter") goToDetail();
+        }}
       >
-        {/* Vehicle count badge - top right */}
-        <div className="absolute top-4 right-4">
-          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
-            {vehicleLabel}
-          </span>
-        </div>
-
-        {/* Main content area */}
-        <div className="flex items-start gap-4 mb-6">
-          {/* Large circular avatar */}
-          <div className="w-16 h-16 flex items-center justify-center rounded-full bg-violet-100 text-violet-700 font-semibold text-2xl flex-shrink-0">
+        {/* Contenido principal */}
+        <div className="flex items-start gap-4 mb-5">
+          <div className="w-14 h-14 flex items-center justify-center rounded-full bg-brand text-brand-foreground font-display font-bold text-2xl flex-shrink-0 transition-transform duration-200 group-hover:scale-105">
             {initial}
           </div>
 
-          {/* Identity block */}
           <div className="flex-1 min-w-0 pt-1">
-            <h3 className="text-xl font-bold text-gray-900 mb-1 truncate">
+            <h3 className="text-lg sm:text-xl font-bold text-foreground mb-0.5 truncate group-hover:text-brand transition-colors">
               {client.name}
             </h3>
-            <p className="text-sm text-gray-500 truncate">
+            <p className="text-sm text-muted-foreground truncate">
               {client.email || "Sin correo"}
             </p>
+            {client.phone && (
+              <p className="text-sm text-muted-foreground truncate">
+                {client.phone}
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Bottom action area */}
-        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-          <span className="text-xs text-gray-400 font-medium">
-            Acciones rápidas
+        {/* Acciones */}
+        <div className="flex items-center justify-between pt-4 border-t border-border">
+          <span className="text-xs text-muted-foreground font-medium inline-flex items-center gap-1">
+            Ver detalle
+            <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
           </span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleViewDetails}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 transition-colors"
-            >
-              <span>Detalle</span>
-            </button>
-            <button
-              onClick={handleAddVehicle}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 hover:border-gray-400 transition-colors"
-            >
-              <span className="w-5 h-5">
-                <CarIcon />
-              </span>
-              <span>Añadir Vehículo</span>
-            </button>
-          </div>
+          <button
+            onClick={handleAddVehicle}
+            className="pressable inline-flex items-center gap-2 h-9 px-3 rounded-lg text-sm font-semibold border border-border hover:bg-muted"
+          >
+            <span className="w-5 h-5">
+              <CarIcon />
+            </span>
+            <span>Añadir vehículo</span>
+          </button>
         </div>
       </div>
 
-      {/* Modal de detalles */}
-      <ClientDetailsModal
-        isOpen={openModal}
-        onClose={() => setOpenModal(false)}
-        client={client}
-        onReloadClients={onReloadClients}
-      />
-
-      {/* Modal para añadir vehículo */}
+      {/* Diálogo ligero para añadir vehículo */}
       <AddVehicleModal
         isOpen={addVehicleOpen}
         onClose={() => setAddVehicleOpen(false)}
-        onVehicleAdded={handleVehicleAdded}
+        onVehicleAdded={() => onReloadClients?.()}
         initialClient={client}
       />
     </>
