@@ -4,14 +4,7 @@ import { ArrowUpRight, NotebookPen, CheckCircle2 } from "lucide-react";
 import EditServiceNotesModal from "../modals/EditServiceNotesModal";
 import { formatVehicleText } from "@/utils/vehicleText";
 import { formatDateOnly } from "@/utils/dates";
-
-const isValidValue = (v) => {
-  if (v === null || v === undefined || v === "" || v === "-") return false;
-  if (typeof v === "number" && isNaN(v)) return false;
-  return true;
-};
-
-const fmt = (n) => (isValidValue(n) ? Number(n).toLocaleString("es-PA") : null);
+import { getStrip, fmt, isValidValue } from "./serviceStrip";
 
 const formatDate = (ds) =>
   new Intl.DateTimeFormat("es-PA", { day: "2-digit", month: "short", year: "numeric" })
@@ -42,6 +35,7 @@ export default function ServiceCard({ service, onView, onMain, onNotesSaved, sty
     "Vehículo";
 
   const expectedKm = fmt(String(service.nextServiceMileageTarget ?? "").replace(/[^\d]/g, "") || null);
+  const strip = getStrip(service, pending);
 
   return (
     <article style={style} className="animate-enter">
@@ -61,30 +55,31 @@ export default function ServiceCard({ service, onView, onMain, onNotesSaved, sty
         aria-label={`Ver detalles del servicio de ${vehicleTitle}`}
         className="lift group relative overflow-hidden rounded-2xl border border-border bg-card text-left cursor-pointer hover:border-brand/30"
       >
-        <div className="p-4 sm:p-5 space-y-4">
-          {/* Estado + placa */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <span
-                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${
-                  pending
-                    ? "bg-amber-50 text-amber-800 ring-amber-600/20"
-                    : "bg-emerald-50 text-emerald-800 ring-emerald-600/20"
-                }`}
-              >
-                {pending ? "Pendiente" : "Completado"}
-              </span>
-              {!pending && isValidValue(service.haceCuantosDias) && (
-                <span className="text-xs text-muted-foreground truncate">Entregado hace {service.haceCuantosDias}</span>
-              )}
-            </div>
+        {/* Franja tipo orden de trabajo: estado, avance y placa */}
+        <div className={strip.tone.band}>
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5">
+            <p className="min-w-0 truncate text-sm">
+              <span className="font-semibold">{strip.label}</span>
+              {strip.detail && <span className="opacity-80"> · {strip.detail}</span>}
+            </p>
             {isValidValue(service.plateNumber) && (
-              <span className="shrink-0 rounded-md border border-border bg-muted px-2 py-0.5 font-display text-sm font-bold tracking-wider">
+              <span className="shrink-0 rounded-md border border-current/15 bg-card/80 px-2 py-0.5 font-display text-sm font-bold tracking-wider text-foreground">
                 {service.plateNumber}
               </span>
             )}
           </div>
+          {/* Decorativa: el mismo dato ya está en texto arriba */}
+          <div className={`h-1 ${strip.tone.track}`} aria-hidden="true">
+            {strip.pct !== null && (
+              <div
+                className={`animate-grow h-full rounded-r-full ${strip.tone.fill}`}
+                style={{ width: `${strip.pct * 100}%`, "--i": style?.["--i"] ?? 0 }}
+              />
+            )}
+          </div>
+        </div>
 
+        <div className="p-4 sm:p-5 space-y-4">
           {/* Vehículo + cliente */}
           <div className="min-w-0">
             <h3 className="text-lg sm:text-xl font-bold leading-tight truncate">
