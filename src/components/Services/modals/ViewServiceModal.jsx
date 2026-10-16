@@ -1,15 +1,22 @@
 // src/components/Services/ViewServiceModal.jsx
-import { Dialog } from "@headlessui/react";
 import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowUpRight, NotebookPen, CheckCircle2, Pencil, Send, Mail, Check, UserRound } from "lucide-react";
+import { toast } from "react-toastify";
+import Modal from "@/components/ui/Modal";
+import { modalStyles } from "@/components/ui/modalStyles";
 import { adminUpdateService } from "@/api/services";
 import { getAllWorkers } from "@/api/worker";
 import { sendCompletedEmail, sendUpcomingForService } from "@/api/notifications"; // ⬅️ Notificaciones
 import EditServiceNotesModal from "./EditServiceNotesModal";
+import { formatVehicleText } from "@/utils/vehicleText";
+import { toLocalInputValue, formatDateOnly } from "@/utils/dates";
 
-const none = (v) => (v === null || v === undefined || v === "" ? "—" : v);
+const EMPTY = "Sin registrar";
+const none = (v) => (v === null || v === undefined || v === "" ? EMPTY : v);
 const fmt = (n) =>
   n === null || n === undefined || n === ""
-    ? "—"
+    ? EMPTY
     : Number(n).toLocaleString("es-PA");
 
 export default function ViewServiceModal({
@@ -18,7 +25,9 @@ export default function ViewServiceModal({
   onClose,
   onSaved,
   onRequestComplete,
+  hideVehicleLink = false, // en la ficha del vehículo el enlace apuntaría a la misma página
 }) {
+  const { subdomain } = useParams();
   const [edit, setEdit] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -29,16 +38,10 @@ export default function ViewServiceModal({
   // ⬇️ estados de envío de correos
   const [sendingCompleted, setSendingCompleted] = useState(false);
   const [sendingUpcoming, setSendingUpcoming] = useState(false);
-
-  // ⬇️ helper: ¿la fecha está entre hoy y N días?
-  const inNextDays = (dateStr, days = 60) => {
-    if (!dateStr) return false;
-    const d = new Date(dateStr);
-    const today = new Date();
-    const start = new Date(today.toDateString()); // sin hora
-    const end = new Date(today);
-    end.setDate(end.getDate() + days);
-    return d >= start && d <= end;
+  const [sent, setSent] = useState({}); // { completed: true, upcoming: true }
+  const flashSent = (key) => {
+    setSent((p) => ({ ...p, [key]: true }));
+    setTimeout(() => setSent((p) => ({ ...p, [key]: false })), 2500);
   };
 
   useEffect(() => {
@@ -47,12 +50,8 @@ export default function ViewServiceModal({
       setShowConfirm(false);
       // AUTOLLENADO
       setForm({
-        entryDate: service.entryDate
-          ? new Date(service.entryDate).toISOString().slice(0, 16)
-          : "",
-        exitDate: service.exitDate
-          ? new Date(service.exitDate).toISOString().slice(0, 16)
-          : "",
+        entryDate: service.entryDate ? toLocalInputValue(service.entryDate) : "",
+        exitDate: service.exitDate ? toLocalInputValue(service.exitDate) : "",
         mileage: service.mileage ?? "",
         serviceType: service.serviceType ?? "",
         description: service.description ?? "",
@@ -89,20 +88,9 @@ export default function ViewServiceModal({
     return p;
   };
 
-  if (!open || !service) return null;
+  if (!service) return null;
 
   const isPending = !service.exitDate;
-  const formatDate = (ds) =>
-    !ds
-      ? "—"
-      : new Intl.DateTimeFormat("es-PA", {
-          day: "2-digit",
-          month: "long",
-          year: "numeric",
-        })
-          .format(new Date(ds))
-          .replace(".", "");
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((p) => ({ ...p, [name]: value }));
@@ -113,8 +101,11 @@ export default function ViewServiceModal({
       setSaving(true);
       await adminUpdateService(service.id, buildPayload());
       onSaved?.(); // <- notifica al padre para refrescar lista
+      toast.success("Servicio actualizado");
       setEdit(false);
       setShowConfirm(false);
+    } catch (e) {
+      toast.error(e?.response?.data?.message || "No se pudo guardar el servicio");
     } finally {
       setSaving(false);
     }
@@ -125,11 +116,10 @@ export default function ViewServiceModal({
     try {
       setSendingCompleted(true);
       await sendCompletedEmail(service.id);
-      alert("Correo 'Auto listo' re-enviado");
+      toast.success("Aviso de auto listo reenviado");
+      flashSent("completed");
     } catch (e) {
-      alert(
-        e?.response?.data?.message || "No se pudo enviar el correo de 'Auto listo'"
-      );
+      toast.error(e?.response?.data?.message || "No se pudo enviar el correo de 'Auto listo'");
     } finally {
       setSendingCompleted(false);
     }
@@ -139,223 +129,148 @@ export default function ViewServiceModal({
     try {
       setSendingUpcoming(true);
       await sendUpcomingForService(service.id);
-      alert("Aviso de próxima visita enviado");
+      toast.success("Aviso de próxima visita enviado");
+      flashSent("upcoming");
     } catch (e) {
-      alert(
-        e?.response?.data?.message ||
-          "No se pudo enviar el aviso de próxima visita"
-      );
+      toast.error(e?.response?.data?.message || "No se pudo enviar el aviso de próxima visita");
     } finally {
       setSendingUpcoming(false);
     }
   };
 
+  const vehicleTitle =
+    [formatVehicleText(service.brand), formatVehicleText(service.model), service.year].filter(Boolean).join(" ") ||
+    "Vehículo";
+
+  const daysOpen = service.entryDate
+    ? Math.max(0, Math.floor((Date.now() - new Date(service.entryDate).getTime()) / 86400000))
+    : null;
+  const hasValue = (v) => v !== null && v !== undefined && v !== "" && v !== "-";
+  const expectedKm = String(service.nextServiceMileageTarget ?? "").replace(/[^\d]/g, "");
+  const shortDate = (ds) =>
+    ds
+      ? new Intl.DateTimeFormat("es-PA", { day: "numeric", month: "short", year: "numeric" })
+          .format(new Date(ds))
+          .replace(".", "")
+      : EMPTY;
+
+  const footer = edit ? (
+    showConfirm ? (
+      <div className="animate-fade flex w-full flex-col sm:flex-row sm:items-center gap-2">
+        <p className="text-sm font-medium sm:mr-auto">¿Guardar los cambios de este servicio?</p>
+        <button className={modalStyles.secondary} onClick={() => setShowConfirm(false)}>
+          Volver
+        </button>
+        <button className={modalStyles.primary} onClick={doSave} disabled={saving}>
+          {saving ? "Guardando…" : "Confirmar"}
+        </button>
+      </div>
+    ) : (
+      <>
+        <button className={modalStyles.secondary} onClick={() => setEdit(false)}>
+          Cancelar
+        </button>
+        <button className={modalStyles.primary} onClick={() => setShowConfirm(true)} disabled={saving}>
+          Guardar cambios
+        </button>
+      </>
+    )
+  ) : isPending ? (
+    <>
+      <button className={`${modalStyles.secondary} sm:mr-auto`} onClick={onClose}>
+        Cerrar
+      </button>
+      <button className={modalStyles.secondary} onClick={() => setEditNotesOpen(true)}>
+        <NotebookPen size={16} /> Editar notas
+      </button>
+      <button className={modalStyles.primary} onClick={() => onRequestComplete?.(service)}>
+        <CheckCircle2 size={16} /> Completar servicio
+      </button>
+    </>
+  ) : (
+    <button className={modalStyles.secondary} onClick={onClose}>
+      Cerrar
+    </button>
+  );
+
   return (
-    <Dialog open={open} onClose={onClose} className="fixed inset-0 z-50">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm"
-        aria-hidden="true"
-      />
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="xl"
+      closeOnBackdrop={!edit}
+      title={
+        <span className="flex flex-wrap items-center gap-2">
+          {vehicleTitle}
+          <Badge tone={isPending ? "amber" : "green"}>{isPending ? "Pendiente" : "Completado"}</Badge>
+        </span>
+      }
+      description={
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {hasValue(service.plateNumber) && (
+            <span className="rounded-md border border-border bg-muted px-1.5 py-px font-display text-sm font-bold tracking-wider text-foreground">
+              {service.plateNumber}
+            </span>
+          )}
+          {service.serviceType}
+        </span>
+      }
+      headerExtra={
+        !isPending && !edit ? (
+          <button className={`${modalStyles.secondary} h-9 px-3`} onClick={() => setEdit(true)}>
+            <Pencil size={15} /> <span className="hidden sm:inline">Editar</span>
+          </button>
+        ) : null
+      }
+      footer={footer}
+    >
+      {/* Datos clave: una sola franja, sin tarjetas anidadas */}
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-4 rounded-xl bg-muted/50 px-4 py-4">
+        <KeyFact label="Kilometraje">
+          {edit ? (
+            <input name="mileage" type="number" inputMode="numeric" min="0" value={form.mileage ?? ""} onChange={handleChange} className={modalStyles.input} />
+          ) : (
+            <>
+              {service.mileage == null ? <Empty /> : <>{fmt(service.mileage)} <Unit>km</Unit></>}
+            </>
+          )}
+        </KeyFact>
+        {isPending ? (
+          <KeyFact label="Días en taller" tone={daysOpen > 7 ? "danger" : undefined}>
+            {daysOpen == null ? <Empty /> : <>{daysOpen} <Unit>{daysOpen === 1 ? "día" : "días"}</Unit></>}
+          </KeyFact>
+        ) : (
+          <KeyFact label="Costo">
+            {edit ? (
+              <input name="cost" type="number" inputMode="decimal" min="0" value={form.cost ?? ""} onChange={handleChange} className={modalStyles.input} />
+            ) : (
+              service.cost == null || service.cost === "" ? <Empty /> : <>${fmt(service.cost)}</>
+            )}
+          </KeyFact>
+        )}
+        <KeyFact label="Recibido" small>
+          {edit ? (
+            <input name="entryDate" type="datetime-local" value={form.entryDate ?? ""} onChange={handleChange} className={modalStyles.input} />
+          ) : (
+            shortDate(service.entryDate)
+          )}
+        </KeyFact>
+        <KeyFact label={isPending ? "Próximo servicio" : "Entregado"} small>
+          {isPending ? (
+            formatDateOnly(service.nextServiceDate, { day: "numeric", month: "short", year: "numeric" }) ?? EMPTY
+          ) : edit ? (
+            <input name="exitDate" type="datetime-local" value={form.exitDate ?? ""} onChange={handleChange} className={modalStyles.input} />
+          ) : (
+            shortDate(service.exitDate)
+          )}
+        </KeyFact>
+      </dl>
 
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <Dialog.Panel className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
-          {/* Header */}
-          <div className="sticky top-0 z-10 bg-white/90 backdrop-blur border-b px-4 sm:px-6 py-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <Dialog.Title className="text-lg sm:text-xl font-bold leading-tight">
-                  Detalle del servicio
-                </Dialog.Title>
-                <p className="text-xs text-gray-500 mt-0.5 truncate">
-                  {service.clientName} • {service.plateNumber}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge tone={isPending ? "amber" : "green"}>
-                  {isPending ? "Pendiente" : "Completado"}
-                </Badge>
-
-                {isPending ? (
-                  <>
-                    <Button variant="ghost" onClick={() => setEditNotesOpen(true)}>
-                      Editar Notas
-                    </Button>
-                    <Button onClick={() => onRequestComplete?.(service)}>
-                      Completar servicio
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    {/* ⬇️ Botón: Re-enviar Auto listo */}
-                    <Button
-                      variant="ghost"
-                      onClick={onResendCompleted}
-                      disabled={sendingCompleted}
-                      title="Re-enviar correo de 'Auto listo' al cliente"
-                    >
-                      {sendingCompleted ? "Enviando…" : "Re-enviar 'Auto listo'"}
-                    </Button>
-
-                    {/* ⬇️ Botón: Avisar próxima visita (manual) — visible si hay próxima fecha */}
-                    {service.nextServiceDate && (
-                      <Button
-                        variant="ghost"
-                        onClick={onSendUpcoming}
-                        disabled={sendingUpcoming}
-                        title="Avisar manualmente la próxima visita al cliente"
-                      >
-                        {sendingUpcoming ? "Enviando…" : "Avisar próxima visita"}
-                      </Button>
-                    )}
-                    <Button
-                        variant="ghost"
-                        onClick={onSendUpcoming}
-                        disabled={sendingUpcoming}
-                        title="Avisar manualmente la próxima visita al cliente"
-                      >
-                        {sendingUpcoming ? "Enviando…" : "Avisar próxima visita"}
-                      </Button>
-                    <Button variant="ghost" onClick={() => setEdit((v) => !v)}>
-                      {edit ? "Cancelar" : "Editar"}
-                    </Button>
-                  </>
-                )}
-
-                <Button variant="neutral" onClick={onClose}>
-                  Cerrar
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          {/* Body */}
-          <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
-            {/* --- Resumen --- */}
-            <FormCard title="Resumen">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Read label="Cliente" value={none(service.clientName)} />
-                <Read label="Placa" value={none(service.plateNumber)} />
-                <Read
-                  label="Vehículo"
-                  value={`${none(service.brand)} ${none(service.model)} ${none(
-                    service.year
-                  )}`}
-                />
-                <Read
-                  label="Estado"
-                  value={isPending ? "Pendiente" : "Completado"}
-                />
-              </div>
-            </FormCard>
-
-            {/* --- Fechas & Kilometraje --- */}
-            <FormCard title="Fechas & Kilometraje">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Field
-                  edit={edit}
-                  label="Entrada"
-                  name="entryDate"
-                  type="datetime-local"
-                  value={form.entryDate}
-                  display={formatDate(service.entryDate)}
-                  onChange={handleChange}
-                />
-                <Field
-                  edit={edit}
-                  label="Salida"
-                  name="exitDate"
-                  type="datetime-local"
-                  value={form.exitDate}
-                  display={formatDate(service.exitDate)}
-                  onChange={handleChange}
-                />
-                <Field
-                  edit={edit}
-                  label="Kilometraje"
-                  name="mileage"
-                  type="number"
-                  value={form.mileage}
-                  display={fmt(service.mileage)}
-                  onChange={handleChange}
-                  min="0"
-                />
-                <Read
-                  label="Último (días)"
-                  value={service.exitDate ? none(service.haceCuantosDias) : "—"}
-                />
-              </div>
-            </FormCard>
-
-            {/* --- Responsable & Costos --- */}
-            <FormCard title="Responsable & Costos">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* DROPDOWN DE TRABAJADOR EN MODO EDICIÓN */}
-                {edit ? (
-                  <label className="min-w-0 block">
-                    <Label>
-                      {isPending ? "Iniciado por" : "Completado por"}
-                    </Label>
-                    <select
-                      name="workerId"
-                      value={form.workerId ?? ""}
-                      onChange={handleChange}
-                      className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-4 focus:ring-violet-200 focus:border-violet-400"
-                    >
-                      <option value="">Seleccionar trabajador…</option>
-                      {workers.map((w) => (
-                        <option key={w.id} value={w.id}>
-                          {w.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <Read
-                    label={isPending ? "Iniciado por" : "Completado por"}
-                    value={none(service.workerName)}
-                  />
-                )}
-
-                <Field
-                  edit={edit}
-                  label="Costo"
-                  name="cost"
-                  type="number"
-                  value={form.cost}
-                  display={`$ ${fmt(service.cost)}`}
-                  onChange={handleChange}
-                  min="0"
-                />
-              </div>
-            </FormCard>
-
-            {/* --- Próximo servicio --- */}
-            <FormCard title="Próximo servicio">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Field
-                  edit={edit}
-                  label="Fecha"
-                  name="nextServiceDate"
-                  type="date"
-                  value={form.nextServiceDate}
-                  display={formatDate(service.nextServiceDate)}
-                  onChange={handleChange}
-                />
-                <Field
-                  edit={edit}
-                  label="Km objetivo"
-                  name="nextServiceMileageTarget"
-                  type="text"
-                  value={form.nextServiceMileageTarget}
-                  display={none(service.nextServiceMileageTarget)}
-                  onChange={handleChange}
-                />
-              </div>
-            </FormCard>
-
-            {/* --- Detalles --- */}
-            <FormCard title="Detalles">
+      <div className="mt-6 grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        {/* Columna principal: el trabajo */}
+        <div className="space-y-6 min-w-0">
+          <Section title="Trabajo realizado">
+            <div className="space-y-4">
               <Field
                 edit={edit}
                 label="Descripción"
@@ -374,52 +289,125 @@ export default function ViewServiceModal({
                 display={none(service.mechanicNotes)}
                 onChange={handleChange}
               />
-            </FormCard>
-          </div>
+            </div>
+          </Section>
 
-          {/* Footer */}
-          <div className="sticky bottom-0 z-10 bg-white/90 backdrop-blur border-t px-4 sm:px-6 py-3 flex items-center justify-end gap-2">
-            {edit ? (
-              <>
-                <Button variant="ghost" onClick={() => setEdit(false)}>
-                  Cancelar
-                </Button>
-                <Button onClick={() => setShowConfirm(true)} disabled={saving}>
-                  {saving ? "Guardando…" : "Guardar"}
-                </Button>
-              </>
-            ) : (
-              <Button variant="neutral" onClick={onClose}>
-                Cerrar
-              </Button>
-            )}
-          </div>
+          <Section title="Próximo servicio">
+            <div className="grid grid-cols-2 gap-4">
+              <Field
+                edit={edit}
+                label="Fecha"
+                name="nextServiceDate"
+                type="date"
+                value={form.nextServiceDate}
+                display={formatDateOnly(service.nextServiceDate, { day: "numeric", month: "long", year: "numeric" }) ?? EMPTY}
+                onChange={handleChange}
+              />
+              <Field
+                edit={edit}
+                label="Km objetivo"
+                name="nextServiceMileageTarget"
+                type="text"
+                value={form.nextServiceMileageTarget}
+                display={expectedKm ? `${Number(expectedKm).toLocaleString("es-PA")} km` : EMPTY}
+                onChange={handleChange}
+              />
+            </div>
+          </Section>
+        </div>
 
-          {/* Confirmación */}
-          {showConfirm && (
-            <div className="absolute inset-0 bg-black/40 grid place-items-center">
-              <div className="bg-white rounded-2xl p-5 shadow-xl w-full max-w-md">
-                <h4 className="font-semibold">
-                  ¿Seguro que quieres editar este servicio?
-                </h4>
-                <p className="text-sm text-gray-500 mt-1">
-                  Se actualizarán los campos modificados.
-                </p>
-                <div className="mt-4 flex items-center justify-end gap-2">
-                  <Button variant="ghost" onClick={() => setShowConfirm(false)}>
-                    Cancelar
-                  </Button>
-                  <Button onClick={doSave} disabled={saving}>
-                    Confirmar
-                  </Button>
-                </div>
+        {/* Lateral: personas y acciones hacia afuera */}
+        <aside className="space-y-6 min-w-0 lg:border-l lg:border-border lg:pl-8">
+          <Section title="Cliente">
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-muted text-brand">
+                <UserRound size={18} />
+              </span>
+              <div className="min-w-0">
+                {service.clientId ? (
+                  <Link
+                    to={`/${subdomain}/clientes/${service.clientId}`}
+                    className="block truncate text-sm font-semibold text-foreground hover:text-brand hover:underline underline-offset-2"
+                  >
+                    {none(service.clientName)}
+                  </Link>
+                ) : (
+                  <span className="block truncate text-sm font-semibold">{none(service.clientName)}</span>
+                )}
+                {hasValue(service.clientPhone) && <span className="block text-xs text-muted-foreground">{service.clientPhone}</span>}
               </div>
             </div>
+            {service.vehicleId && !hideVehicleLink && (
+              <Link
+                to={`/${subdomain}/autos/${service.vehicleId}`}
+                className="group mt-3 flex items-center justify-between rounded-lg border border-border px-3 py-2.5 text-sm font-semibold transition-colors hover:border-brand/40 hover:bg-brand-muted/40"
+                title="Abrir la ficha del vehículo con todo su historial"
+              >
+                Ver ficha del vehículo
+                <ArrowUpRight size={16} className="text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brand" />
+              </Link>
+            )}
+          </Section>
+
+          <Section title="Responsables">
+            <div className="space-y-3">
+              {edit ? (
+                <label className="block">
+                  <Label>Mecánico</Label>
+                  <select name="workerId" value={form.workerId ?? ""} onChange={handleChange} className={`mt-1 ${modalStyles.input}`}>
+                    <option value="">Seleccionar trabajador…</option>
+                    {workers.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <Read label="Mecánico" value={none(service.workerName)} />
+              )}
+              {!isPending && <Read label="Entregó" value={none(service.deliveredBy)} />}
+              <Read
+                label="Registrado en el sistema"
+                value={
+                  service.createdAt
+                    ? new Intl.DateTimeFormat("es-PA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(service.createdAt))
+                    : EMPTY
+                }
+              />
+            </div>
+          </Section>
+
+          {!isPending && !edit && (
+            <Section title="Avisos al cliente">
+              <div className="grid gap-2">
+                <SendButton
+                  icon={Mail}
+                  sending={sendingCompleted}
+                  sent={sent.completed}
+                  onClick={onResendCompleted}
+                  title="Reenviar al cliente el correo de que su auto está listo"
+                >
+                  Reenviar "auto listo"
+                </SendButton>
+                {service.nextServiceDate && (
+                  <SendButton
+                    icon={Send}
+                    sending={sendingUpcoming}
+                    sent={sent.upcoming}
+                    onClick={onSendUpcoming}
+                    title="Avisar por correo la fecha de la próxima visita"
+                  >
+                    Avisar próxima visita
+                  </SendButton>
+                )}
+              </div>
+            </Section>
           )}
-        </Dialog.Panel>
+        </aside>
       </div>
 
-      {/* Edit Notes Modal - renders outside the main Dialog to avoid z-index issues */}
+      {/* Modal anidado: dentro del panel para que HeadlessUI lo apile encima */}
       <EditServiceNotesModal
         isOpen={editNotesOpen}
         onClose={() => setEditNotesOpen(false)}
@@ -429,41 +417,76 @@ export default function ViewServiceModal({
           onSaved?.();
         }}
       />
-    </Dialog>
+    </Modal>
   );
 }
 
-/* ===== Componentes UI internos (Field/Read/etc.) ===== */
+/* ===== Componentes UI internos ===== */
 
-function FormCard({ title, children }) {
+function Section({ title, children }) {
   return (
-    <section className="rounded-2xl border border-zinc-200 p-4">
-      <h3 className="font-medium mb-3">{title}</h3>
+    <section>
+      <h3 className="mb-3 text-sm font-bold text-foreground">{title}</h3>
       {children}
     </section>
   );
 }
+
+function KeyFact({ label, children, small, tone }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd
+        className={`mt-1 tabular-nums ${small ? "text-sm font-semibold" : "font-display text-2xl font-bold leading-none"} ${
+          tone === "danger" ? "text-destructive" : "text-foreground"
+        }`}
+      >
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+function Empty() {
+  return <span className="font-sans text-sm font-normal text-muted-foreground">{EMPTY}</span>;
+}
+
+function Unit({ children }) {
+  return <span className="font-sans text-sm font-medium text-muted-foreground">{children}</span>;
+}
+
+// Botón de envío con tres estados: normal, enviando y enviado (confirmación en sitio)
+function SendButton(props) {
+  const { icon: SendIcon, sending, sent, onClick, title, children } = props;
+  return (
+    <button
+      onClick={onClick}
+      disabled={sending || sent}
+      title={title}
+      className={`pressable inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold transition-colors duration-200 ${
+        sent
+          ? "border-emerald-600/30 bg-emerald-50 text-emerald-800"
+          : "border-border bg-card text-foreground hover:bg-muted disabled:opacity-60"
+      }`}
+    >
+      {sent ? <Check size={16} className="animate-fade" /> : <SendIcon size={16} className={sending ? "animate-pulse" : ""} />}
+      <span className="truncate">{sent ? "Enviado" : sending ? "Enviando…" : children}</span>
+    </button>
+  );
+}
+
 function Label({ children }) {
-  return <span className="block text-xs text-gray-600">{children}</span>;
+  return <span className="block text-xs text-muted-foreground">{children}</span>;
 }
 function Read({ label, value }) {
   return (
-    <label className="min-w-0 block">
+    <div className="min-w-0">
       <Label>{label}</Label>
-      <div className="mt-1 text-sm font-medium">{value}</div>
-    </label>
+      <div className="mt-0.5 text-sm font-semibold text-foreground break-words whitespace-pre-line">{value}</div>
+    </div>
   );
 }
-function Field({
-  edit,
-  label,
-  name,
-  type = "text",
-  value,
-  display,
-  onChange,
-  ...rest
-}) {
+function Field({ edit, label, name, type = "text", value, display, onChange, ...rest }) {
   if (!edit) return <Read label={label} value={display} />;
 
   if (type === "textarea") {
@@ -474,7 +497,8 @@ function Field({
           name={name}
           value={value ?? ""}
           onChange={onChange}
-          className="mt-1 w-full h-28 rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-violet-200 focus:border-violet-400"
+          rows={4}
+          className={`mt-1 ${modalStyles.textarea}`}
           {...rest}
         />
       </label>
@@ -484,38 +508,20 @@ function Field({
   return (
     <label className="min-w-0 block">
       <Label>{label}</Label>
-      <input
-        name={name}
-        type={type}
-        value={value ?? ""}
-        onChange={onChange}
-        className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-violet-200 focus:border-violet-400"
-        {...rest}
-      />
+      <input name={name} type={type} value={value ?? ""} onChange={onChange} className={`mt-1 ${modalStyles.input}`} {...rest} />
     </label>
   );
 }
 
-// Badge / Button minimalistas (puedes usar los de tu lib)
 function Badge({ tone = "slate", children }) {
   const tones = {
-    amber: "bg-amber-100 text-amber-700 ring-amber-200",
-    green: "bg-emerald-100 text-emerald-700 ring-emerald-200",
-    slate: "bg-slate-100 text-slate-700 ring-slate-200",
+    amber: "bg-amber-50 text-amber-800 ring-amber-600/20",
+    green: "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
+    slate: "bg-muted text-muted-foreground ring-border",
   };
   return (
-    <span className={`px-2 py-1 rounded-full text-xs ring-1 ${tones[tone]}`}>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-sans text-xs font-semibold ring-1 ${tones[tone]}`}>
       {children}
     </span>
   );
-}
-function Button({ variant = "primary", ...props }) {
-  const base =
-    "px-3 py-2 rounded-lg text-sm disabled:opacity-60 disabled:cursor-not-allowed transition";
-  const map = {
-    primary: "bg-violet-600 text-white hover:bg-violet-700",
-    neutral: "bg-zinc-800 text-white hover:bg-zinc-900",
-    ghost: "border border-zinc-300 hover:bg-zinc-100",
-  };
-  return <button className={`${base} ${map[variant]}`} {...props} />;
 }

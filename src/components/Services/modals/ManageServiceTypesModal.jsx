@@ -1,5 +1,8 @@
 // src/components/Services/ManageServiceTypesModal.jsx
 import { useEffect, useState } from "react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
+import Modal from "@/components/ui/Modal";
+import { modalStyles } from "@/components/ui/modalStyles";
 import {
   getServiceTypes,
   createServiceType,
@@ -20,8 +23,6 @@ export default function ManageServiceTypesModal({ isOpen, onClose, onChanged }) 
       setEditing(null);
     }
   }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const addItem = async () => {
     if (!newName.trim()) return;
@@ -66,84 +67,88 @@ export default function ManageServiceTypesModal({ isOpen, onClose, onChanged }) 
     }
   };
 
-  return (
-  <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-[90] flex items-center justify-center pointer-events-none">
-    <div className="bg-white w-full max-w-lg rounded-2xl p-6 shadow-xl pointer-events-auto">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold">Gestionar tipos de servicio</h3>
-        <button onClick={onClose} className="text-2xl" aria-label="Cerrar">&times;</button>
-      </div>
+  const smallBtn =
+    "pressable inline-flex items-center gap-1 h-8 rounded-md border border-border px-2.5 text-xs font-semibold hover:bg-muted";
 
-      <div className="mt-4 space-y-4">
+  return (
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      size="md"
+      title="Tipos de servicio"
+      description="Los tipos aparecen al registrar un servicio."
+      footer={
+        <button onClick={onClose} className={modalStyles.secondary}>
+          Cerrar
+        </button>
+      }
+    >
+      <div className="space-y-4">
         {/* Agregar nuevo */}
-        <div className="flex gap-2">
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            addItem();
+          }}
+        >
           <input
-            className="flex-1 border rounded px-3 py-2 text-sm"
+            className={`${modalStyles.input} flex-1`}
             placeholder="Nuevo tipo de servicio"
+            aria-label="Nuevo tipo de servicio"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
           />
-          <button
-            onClick={addItem}
-            disabled={saving}
-            className="px-3 py-2 rounded bg-violet-600 text-white hover:bg-violet-700 text-sm"
-          >
-            Añadir
+          <button type="submit" disabled={saving || !newName.trim()} className={modalStyles.primary}>
+            <Plus size={16} /> Añadir
           </button>
-        </div>
+        </form>
 
         {/* Lista */}
-        <ul className="divide-y border rounded">
+        <ul className="divide-y divide-border rounded-xl border border-border">
           {items.map((it) => (
-            <li key={it.id} className="flex items-center gap-2 p-2">
+            <li key={it.id} className="flex items-center gap-2 px-3 py-2">
               {editing?.id === it.id ? (
                 <>
                   <input
-                    className="flex-1 border rounded px-2 py-1 text-sm "
+                    className={`${modalStyles.input} h-8 flex-1`}
                     value={editing.name}
                     onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                    onKeyDown={(e) => e.key === "Enter" && doRename()}
+                    autoFocus
                   />
-                  <button onClick={doRename} className="px-2 py-1 rounded bg-green-600 text-white text-xs">
+                  <button onClick={doRename} className={`${smallBtn} border-transparent bg-brand text-brand-foreground hover:bg-brand/90`}>
                     Guardar
                   </button>
-                  <button onClick={() => setEditing(null)} className="px-2 py-1 rounded border text-xs">
+                  <button onClick={() => setEditing(null)} className={smallBtn}>
                     Cancelar
                   </button>
                 </>
               ) : (
                 <>
-                  <span className="flex-1 text-sm">{it.serviceTypeName}</span>
+                  <span className="flex-1 min-w-0 truncate text-sm">{it.serviceTypeName}</span>
                   <button
                     onClick={() => setEditing({ id: it.id, name: it.serviceTypeName })}
-                    className="px-2 py-1 rounded border text-xs"
+                    className={smallBtn}
                     title="Renombrar"
                   >
-                    Renombrar
+                    <Pencil size={13} /> <span className="hidden sm:inline">Renombrar</span>
                   </button>
                   <button
                     onClick={() => removeItem(it.id)}
-                    className="px-2 py-1 rounded border border-red-200 text-red-600 text-xs"
+                    className={`${smallBtn} text-destructive border-destructive/25 hover:bg-destructive/10`}
                     title="Eliminar"
+                    aria-label={`Eliminar ${it.serviceTypeName}`}
                   >
-                    Eliminar
+                    <Trash2 size={13} /> <span className="hidden sm:inline">Eliminar</span>
                   </button>
                 </>
               )}
             </li>
           ))}
-          {items.length === 0 && (
-            <li className="p-3 text-sm text-gray-500">No hay tipos de servicio aún.</li>
-          )}
+          {items.length === 0 && <li className="p-4 text-sm text-muted-foreground">No hay tipos de servicio aún.</li>}
         </ul>
       </div>
-
-      <div className="mt-4 flex justify-end">
-        <button onClick={onClose} className="px-4 py-2 rounded bg-gray-200 hover:bg-gray-300">
-          Cerrar
-        </button>
-      </div>
-    </div>
-  </div>
-);
-
+    </Modal>
+  );
 }

@@ -1,245 +1,205 @@
 import { useState } from "react";
-import Badge from "../ui/Badge";
-import { MileageIcon, CalendarIcon, EntryDateIcon } from "@/components/icons/ServicesIcons";
+import { Link, useParams } from "react-router-dom";
+import { ArrowUpRight, NotebookPen, CheckCircle2 } from "lucide-react";
 import EditServiceNotesModal from "../modals/EditServiceNotesModal";
+import { formatVehicleText } from "@/utils/vehicleText";
+import { formatDateOnly } from "@/utils/dates";
 
 const isValidValue = (v) => {
-  if (v === null || v === undefined || v === "") return false;
+  if (v === null || v === undefined || v === "" || v === "-") return false;
   if (typeof v === "number" && isNaN(v)) return false;
   return true;
 };
 
-const fmt = (n) => {
-  if (!isValidValue(n)) return null;
-  return Number(n).toLocaleString("es-PA");
-};
+const fmt = (n) => (isValidValue(n) ? Number(n).toLocaleString("es-PA") : null);
 
-export default function ServiceCard({ service, onView, onMain, onNotesSaved }) {
+const formatDate = (ds) =>
+  new Intl.DateTimeFormat("es-PA", { day: "2-digit", month: "short", year: "numeric" })
+    .format(new Date(ds))
+    .replace(".", "");
+
+function Meta({ label, children }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm font-semibold text-foreground tabular-nums truncate">
+        {children || <span className="font-normal text-muted-foreground">Sin registrar</span>}
+      </dd>
+    </div>
+  );
+}
+
+export default function ServiceCard({ service, onView, onMain, onNotesSaved, style }) {
   const pending = !service.exitDate;
   const [editNotesOpen, setEditNotesOpen] = useState(false);
+  const { subdomain } = useParams();
+  const vehicleUrl = service.vehicleId ? `/${subdomain}/autos/${service.vehicleId}` : null;
+  // Los enlaces y botones viven dentro de la tarjeta clickeable: que no abran también el modal.
+  const stop = (e) => e.stopPropagation();
 
-  const formatDate = (ds) => {
-    const date = new Date(ds);
-    return new Intl.DateTimeFormat("es-PA", { day: "2-digit", month: "short", year: "numeric" })
-      .format(date)
-      .replace(".", "")
-      .replace(/(\d{2}) (\w+) (\d{4})/, "$1 de $2 del $3");
-  };
+  const vehicleTitle =
+    [formatVehicleText(service.brand), formatVehicleText(service.model), service.year].filter(Boolean).join(" ") ||
+    "Vehículo";
 
-  // Build vehicle title
-  const vehicleTitle = [service.brand, service.model, service.year]
-    .filter(Boolean)
-    .join(" ") || "Vehículo";
+  const expectedKm = fmt(String(service.nextServiceMileageTarget ?? "").replace(/[^\d]/g, "") || null);
 
   return (
-    <article className="relative mt-10 mb-5">
-      {/* External tabs at top-left - positioned above the card */}
-      <div className="absolute top-0 left-2 lg:left-3 -translate-y-full flex items-end gap-0.5 z-10">
-        {/* State tab */}
-        <div
-          className={`px-3 py-1 rounded-t-md text-xs font-semibold ${
-            pending
-              ? "bg-amber-500 text-white"
-              : "bg-emerald-600 text-white"
-          }`}
-        >
-          {pending ? "Pendiente" : "Completado"}
-        </div>
-
-        {/* Time tab - only for completed services */}
-        {!pending && isValidValue(service.haceCuantosDias) && (
-          <div className="px-3 py-1 rounded-t-md text-xs font-medium bg-gray-300 text-gray-800">
-            Hace: {service.haceCuantosDias}
-          </div>
-        )}
-      </div>
-
-      {/* Card container */}
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md transition-shadow overflow-hidden">
-        {/* Clickable card surface */}
-        <button
-          onClick={onView}
-          className="w-full text-left"
-          aria-label={`Ver detalles de ${vehicleTitle}`}
-        >
-          <div className="flex flex-col lg:flex-row">
-            {/* Main Content */}
-            <div className="flex-1 p-4 lg:p-5 space-y-3">
-              {/* Header: Vehicle and Client on same line */}
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h3 className="text-2xl font-bold text-gray-900">
-                  {vehicleTitle}
-                </h3>
-                <span className="text-sm text-gray-500">
-                  Cliente:{" "}
-                  <span className="font-medium text-gray-700">
-                    {service.clientName || "Sin nombre"}
-                  </span>
-                </span>
-              </div>
-
-              {/* Identifiers row: Plate and VIN */}
-              <div className="flex flex-wrap items-center gap-2.5">
-                {isValidValue(service.plateNumber) && (
-                  <Badge tone="slate" className="font-semibold text-sm">
-                    {service.plateNumber}
-                  </Badge>
-                )}
-                {isValidValue(service.vin) && (
-                  <span className="text-xs text-gray-500 font-mono">
-                    VIN: {service.vin}
-                  </span>
-                )}
-              </div>
-
-              {/* Technical mileage row - Kilometraje, Km esperado, and Recibido el on same line */}
-              <div className="flex flex-wrap items-center my-5 gap-x-4 gap-y-2 text-sm">
-                <div className="flex items-center gap-1 flex-wrap">
-                  {isValidValue(service.mileage) && (
-                    <>
-                      <span className="text-gray-400 w-4 h-4 shrink-0">
-                        <MileageIcon />
-                      </span>
-                      <span className="text-gray-500">Kilometraje:</span>
-                      <span className="font-medium text-gray-900">{fmt(service.mileage)} km</span>
-                    </>
-                  )}
-                  {isValidValue(service.mileage) && isValidValue(service.nextServiceMileageTarget) && (
-                    <span className="text-gray-400 mx-1">/</span>
-                  )}
-                  {isValidValue(service.nextServiceMileageTarget) && (
-                    <>
-                      <span className="text-gray-500">Esperado:</span>
-                      <span className="font-medium text-gray-900">
-                        {fmt(service.nextServiceMileageTarget)} km
-                      </span>
-                    </>
-                  )}
-                </div>
-                {isValidValue(service.entryDate) && (
-                  
-                  <div className="text-gray-500 flex gap-1">
-                    Recibido el:{" "}
-                    <span className="font-medium text-gray-900">{formatDate(service.entryDate)}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Divider */}
-              <div className="border-t border-gray-200 pt-1"></div>
-
-              {/* Closure row: Worker and Fecha de entrega on same line */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-                {isValidValue(service.workerName) && (
-                  <div className="text-gray-500">
-                    {pending ? "Iniciado por" : "Completado por"}{" "}
-                    <span className="font-medium text-gray-700">{service.workerName}</span>
-                  </div>
-                )}
-                {!pending && isValidValue(service.exitDate) && (
-                  <div className="text-gray-500">
-                    Fecha de entrega:{" "}
-                    <span className="font-medium text-gray-900">{formatDate(service.exitDate)}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Editar Notas button - only for pending services */}
-              {pending && (
-                <div className="mt-3">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditNotesOpen(true);
-                    }}
-                    className="px-3 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-lg transition-colors"
-                  >
-                    Editar Notas
-                  </button>
-                </div>
-              )}
-
-              {/* Resolution block: Notes (pending) or Cost (completed) */}
-              {pending && isValidValue(service.mechanicNotes) && (
-                <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 mt-3">
-                  <div className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1.5">
-                    Notas
-                  </div>
-                  <p className="text-sm text-gray-900 leading-relaxed line-clamp-3">
-                    {service.mechanicNotes}
-                  </p>
-                  {isValidValue(service.description) && (
-                    <p className="text-xs text-gray-500 mt-2 line-clamp-2">{service.description}</p>
-                  )}
-                </div>
-              )}
-
-              {!pending && isValidValue(service.cost) && (
-                <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 mt-3">
-                  <div className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-0.5">
-                    Costo
-                  </div>
-                  <div className="text-2xl font-bold text-gray-900">
-                    ${fmt(service.cost)}
-                  </div>
-                </div>
+    <article style={style} className="animate-enter">
+      {/* Es un div (no <button>) porque contiene enlaces y botones: anidarlos
+          dentro de un <button> es HTML inválido y en Firefox no responden. */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onView}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onView();
+          }
+        }}
+        aria-label={`Ver detalles del servicio de ${vehicleTitle}`}
+        className="lift group relative overflow-hidden rounded-2xl border border-border bg-card text-left cursor-pointer hover:border-brand/30"
+      >
+        <div className="p-4 sm:p-5 space-y-4">
+          {/* Estado + placa */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${
+                  pending
+                    ? "bg-amber-50 text-amber-800 ring-amber-600/20"
+                    : "bg-emerald-50 text-emerald-800 ring-emerald-600/20"
+                }`}
+              >
+                {pending ? "Pendiente" : "Completado"}
+              </span>
+              {!pending && isValidValue(service.haceCuantosDias) && (
+                <span className="text-xs text-muted-foreground truncate">Entregado hace {service.haceCuantosDias}</span>
               )}
             </div>
+            {isValidValue(service.plateNumber) && (
+              <span className="shrink-0 rounded-md border border-border bg-muted px-2 py-0.5 font-display text-sm font-bold tracking-wider">
+                {service.plateNumber}
+              </span>
+            )}
+          </div>
 
-            {/* Right vertical strip - slim action/state reinforcement */}
-            <div className="hidden lg:flex items-center justify-center border-l border-gray-200 w-12 shrink-0">
-              {pending ? (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMain();
-                  }}
-                  className="h-full w-full flex items-center justify-center bg-amber-50 hover:bg-amber-100 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-inset"
-                  aria-label="Completar servicio"
+          {/* Vehículo + cliente */}
+          <div className="min-w-0">
+            <h3 className="text-lg sm:text-xl font-bold leading-tight truncate">
+              {vehicleUrl ? (
+                <Link
+                  to={vehicleUrl}
+                  onClick={stop}
+                  className="hover:text-brand hover:underline underline-offset-4 decoration-2 decoration-brand/40"
+                  title="Abrir la ficha del vehículo"
                 >
-                  <span
-                    className="text-[11px] font-semibold text-amber-800 uppercase tracking-wider"
-                    style={{ writingMode: "vertical-rl", textOrientation: "mixed" }}
-                  >
-                    Completar
-                  </span>
-                </button>
+                  {vehicleTitle}
+                </Link>
               ) : (
-                <div className="h-full w-full flex items-center justify-center bg-emerald-50">
-                  <span
-                    className="text-[11px] font-medium text-emerald-700 uppercase tracking-wider"
-                    style={{ writingMode: "vertical-rl", textOrientation: "mixed" }}
-                  >
-                    Completado
-                  </span>
-                </div>
+                vehicleTitle
               )}
-            </div>
+            </h3>
+            <p className="mt-0.5 text-sm text-muted-foreground truncate">
+              {isValidValue(service.serviceType) && (
+                <span className="font-medium text-foreground/80">{service.serviceType} · </span>
+              )}
+              {service.clientId ? (
+                <Link
+                  to={`/${subdomain}/clientes/${service.clientId}`}
+                  onClick={stop}
+                  className="hover:text-brand hover:underline underline-offset-2"
+                >
+                  {service.clientName || "Sin nombre"}
+                </Link>
+              ) : (
+                service.clientName || "Sin nombre"
+              )}
+            </p>
           </div>
-        </button>
 
-        {/* Mobile: Action element at bottom - full width */}
-        <div className="lg:hidden border-t border-gray-200">
-          {pending ? (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onMain();
-              }}
-              className="w-full px-4 py-3 text-sm font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-inset"
-              aria-label="Completar servicio"
-            >
-              Completar servicio
-            </button>
-          ) : (
-            <div className="w-full px-4 py-2.5 text-sm font-medium text-center text-emerald-700 bg-emerald-50">
-              Completado
-            </div>
+          {/* Datos clave */}
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3 rounded-xl bg-muted/50 px-3.5 py-3">
+            <Meta label="Km registrado">{fmt(service.mileage) && `${fmt(service.mileage)} km`}</Meta>
+            <Meta label="Km próximo servicio">{expectedKm && `${expectedKm} km`}</Meta>
+            <Meta label="Recibido">{isValidValue(service.entryDate) && formatDate(service.entryDate)}</Meta>
+            {pending ? (
+              <Meta label="Próximo servicio">{formatDateOnly(service.nextServiceDate)}</Meta>
+            ) : (
+              <Meta label="Entregado">{isValidValue(service.exitDate) && formatDate(service.exitDate)}</Meta>
+            )}
+          </dl>
+
+          {/* Notas (pendiente) o costo (completado) */}
+          {pending && isValidValue(service.mechanicNotes) && (
+            <p className="text-sm text-foreground/80 leading-relaxed line-clamp-2">
+              <span className="font-semibold text-foreground">Notas: </span>
+              {service.mechanicNotes}
+            </p>
+          )}
+          {!pending && isValidValue(service.cost) && (
+            <p className="text-sm text-muted-foreground">
+              Costo{" "}
+              <span className="ml-1 font-display text-xl font-bold text-foreground tabular-nums">
+                ${fmt(service.cost)}
+              </span>
+            </p>
           )}
         </div>
+
+        {/* Pie: responsables + acciones */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 border-t border-border px-4 sm:px-5 py-3">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground min-w-0">
+            {isValidValue(service.workerName) && (
+              <span>
+                Mecánico: <span className="font-medium text-foreground/80">{service.workerName}</span>
+              </span>
+            )}
+            {!pending && isValidValue(service.deliveredBy) && (
+              <span>
+                Entregó: <span className="font-medium text-foreground/80">{service.deliveredBy}</span>
+              </span>
+            )}
+            {isValidValue(service.createdAt) && <span>Registrado el {formatDate(service.createdAt)}</span>}
+          </div>
+
+          <div className="flex items-center gap-2 sm:ml-auto">
+            {vehicleUrl && (
+              <Link
+                to={vehicleUrl}
+                onClick={stop}
+                className="pressable inline-flex flex-1 sm:flex-none items-center justify-center gap-1 rounded-lg border border-border px-3 h-9 text-sm font-semibold hover:bg-muted"
+              >
+                Vehículo <ArrowUpRight size={15} />
+              </Link>
+            )}
+            {pending && (
+              <>
+                <button
+                  onClick={(e) => {
+                    stop(e);
+                    setEditNotesOpen(true);
+                  }}
+                  className="pressable inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg border border-border px-3 h-9 text-sm font-semibold hover:bg-muted"
+                >
+                  <NotebookPen size={15} /> Notas
+                </button>
+                <button
+                  onClick={(e) => {
+                    stop(e);
+                    onMain();
+                  }}
+                  className="pressable inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 h-9 text-sm font-semibold text-brand-foreground hover:bg-brand/90"
+                >
+                  <CheckCircle2 size={15} /> Completar
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* Edit Notes Modal */}
       <EditServiceNotesModal
         isOpen={editNotesOpen}
         onClose={() => setEditNotesOpen(false)}

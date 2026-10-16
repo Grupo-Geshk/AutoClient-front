@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { Search, X, Download } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { getAllServices } from "@/api/services";
 
 import ServiceCard from "./ServiceCard";
-import Pagination from "./Pagination";
-import ServicesFiltersPanel from "../filters/ServicesFiltersPanel";
+import Pagination from "@/components/ui/Pagination";
 
 import CompleteServiceModal from "../modals/CompleteServiceModal";
 import EditServiceNotesModal from "../modals/EditServiceNotesModal";
@@ -25,6 +26,31 @@ const startOfWeek = (d) => {
   date.setHours(0, 0, 0, 0);
   return date;
 };
+// Encabezado de día: "Hoy", "Ayer" o "lunes 6 oct" (con año si no es el actual)
+const dayKey = (iso) => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
+const dayLabel = (iso) => {
+  const d = new Date(iso);
+  d.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diff = Math.round((today - d) / 86400000);
+  if (diff === 0) return "Hoy";
+  if (diff === 1) return "Ayer";
+  const label = d
+    .toLocaleDateString("es-PA", {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}),
+    })
+    .replace(".", "")
+    .replace(",", "");
+  return label.charAt(0).toUpperCase() + label.slice(1);
+};
+
 const endOfWeek = (d) => {
   const s = startOfWeek(d);
   const e = new Date(s);
@@ -36,17 +62,24 @@ export default function ServicesPanel() {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const [statusFilter, setStatusFilter] = useState(""); // "", "pending", "completed"
+  // Deep-links desde el dashboard: ?estado=pending|completed & ?buscar=<texto>
+  const [searchParams] = useSearchParams();
+  const initialStatus = ["pending", "completed"].includes(
+    searchParams.get("estado"),
+  )
+    ? searchParams.get("estado")
+    : "";
+
+  const [statusFilter, setStatusFilter] = useState(initialStatus); // "", "pending", "completed"
   const [period, setPeriod] = useState("all"); // "all", "thisWeek", "lastWeek"
   const [sortBy, setSortBy] = useState("recent"); // "recent","oldest","mileage","cost"
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(searchParams.get("buscar") || "");
   const [selectedService, setSelectedService] = useState(null);
 
   const [isCompleteOpen, setCompleteOpen] = useState(false);
   const [isNotesOpen, setNotesOpen] = useState(false);
   const [isViewOpen, setViewOpen] = useState(false);
-  const [isFiltersOpen, setFiltersOpen] = useState(false);
 
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 9;
@@ -75,6 +108,8 @@ export default function ServicesPanel() {
     const ref = s.exitDate ? new Date(s.exitDate) : new Date(s.entryDate);
     if (period === "thisWeek") return ref >= thisStart && ref < thisEnd;
     if (period === "lastWeek") return ref >= lastStart && ref < lastEnd;
+    if (period === "today") return ref.toDateString() === now.toDateString();
+    if (period === "thisMonth") return ref.getFullYear() === now.getFullYear() && ref.getMonth() === now.getMonth();
     return true;
   };
 
@@ -110,9 +145,20 @@ export default function ServicesPanel() {
       return 0;
     });
 
-    setPage(1);
     return list;
   }, [services, statusFilter, search, period, sortBy]);
+
+  // Volver a la página 1 al cambiar filtros (antes se hacía dentro del useMemo)
+  useEffect(() => {
+    setPage(1);
+  }, [statusFilter, search, period, sortBy]);
+
+  const statusCounts = useMemo(() => {
+    const pendingCount = (services || []).filter(isPending).length;
+    return { "": services.length, pending: pendingCount, completed: services.length - pendingCount };
+  }, [services]);
+
+  const refresh = async () => setServices((await getAllServices()) || []);
 
   const totalPages = Math.max(
     1,
@@ -122,6 +168,23 @@ export default function ServicesPanel() {
     const start = (page - 1) * PAGE_SIZE;
     return filteredServices.slice(start, start + PAGE_SIZE);
   }, [filteredServices, page]);
+
+  // Con orden por fecha, la página se agrupa por día de entrada
+  const groupByDay = sortBy === "recent" || sortBy === "oldest";
+  const groups = useMemo(() => {
+    if (!groupByDay) return [{ key: "all", label: null, items: paginated }];
+    const out = [];
+    for (const s of paginated) {
+      const key = s.entryDate ? dayKey(s.entryDate) : "sin-fecha";
+      let g = out[out.length - 1];
+      if (!g || g.key !== key) {
+        g = { key, label: s.entryDate ? dayLabel(s.entryDate) : "Sin fecha", items: [] };
+        out.push(g);
+      }
+      g.items.push(s);
+    }
+    return out;
+  }, [paginated, groupByDay]);
 
   function handleMainAction(s) {
     setSelectedService(s);
@@ -157,145 +220,151 @@ export default function ServicesPanel() {
     saveAs(blob, "servicios.xlsx");
   }
 
-  const activeFiltersCount = [
-    statusFilter !== "",
-    sortBy !== "recent",
-    period !== "all",
-  ].filter(Boolean).length;
+  const STATUS_TABS = [
+    { value: "", label: "Todos" },
+    { value: "pending", label: "Pendientes" },
+    { value: "completed", label: "Completados" },
+  ];
+  const selectClass =
+    "h-10 rounded-lg border border-border bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30";
 
   return (
-    <div className="space-y-6">
-      {/* Search Bar with Export */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        {/* Search Input with Filter Icon */}
-        <div className="relative flex-1">
-          <input
-            type="text"
-            placeholder="Buscar por nombre, placa o teléfono…"
-            className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 pr-12 text-sm outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-shadow"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Buscar servicios"
-          />
-          {search && (
-            <button
-              onClick={() => setSearch("")}
-              className="absolute right-12 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-              aria-label="Limpiar búsqueda"
-              title="Limpiar"
-            >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+    <div className="space-y-5">
+      {/* Barra de herramientas: filtros a la vista (antes ocultos tras un ícono) */}
+      <section className="rounded-2xl border border-border bg-card p-3 sm:p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              placeholder="Buscar por placa, cliente o teléfono…"
+              className="w-full h-10 rounded-lg border border-border bg-background pl-9 pr-9 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Buscar servicios"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center w-7 h-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Limpiar búsqueda"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-          )}
+                <X size={15} />
+              </button>
+            )}
+          </div>
           <button
-            onClick={() => setFiltersOpen(true)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-900 transition-colors"
-            aria-label="Abrir filtros"
-            title="Filtros y ordenamiento"
+            onClick={handleExport}
+            className="pressable shrink-0 inline-flex items-center justify-center gap-2 rounded-lg border border-border h-10 px-4 text-sm font-semibold hover:bg-muted"
+            title="Exportar los resultados actuales a Excel"
           >
-            <div className="relative">
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
-                />
-              </svg>
-              {activeFiltersCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-gray-900 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
-                  {activeFiltersCount}
-                </span>
-              )}
-            </div>
+            <Download size={16} /> Exportar
           </button>
         </div>
 
-        {/* Export Button */}
-        <button
-          onClick={handleExport}
-          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800 transition-colors"
-          aria-label="Exportar a Excel"
-          title="Exportar resultados actuales a Excel"
-        >
-          <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current">
-            <path d="M12 3v10.59l3.3-3.3 1.4 1.42L12 17.41l-4.7-4.7 1.4-1.42 3.3 3.3V3h2zM5 19h14v2H5z" />
-          </svg>
-          <span>Exportar</span>
-        </button>
-      </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Control segmentado de estado, con conteo */}
+          <div role="radiogroup" aria-label="Estado" className="inline-flex rounded-lg bg-muted p-1">
+            {STATUS_TABS.map((t) => {
+              const active = statusFilter === t.value;
+              return (
+                <button
+                  key={t.value || "all"}
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setStatusFilter(t.value)}
+                  className={`pressable inline-flex items-center gap-1.5 rounded-md px-3 h-8 text-sm font-semibold ${
+                    active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {t.label}
+                  {!loading && (
+                    <span className={`text-xs tabular-nums ${active ? "text-brand" : "text-muted-foreground"}`}>
+                      {statusCounts[t.value]}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <select aria-label="Periodo" value={period} onChange={(e) => setPeriod(e.target.value)} className={selectClass}>
+            <option value="all">Cualquier fecha</option>
+            <option value="today">Hoy</option>
+            <option value="thisWeek">Esta semana</option>
+            <option value="lastWeek">Semana pasada</option>
+            <option value="thisMonth">Este mes</option>
+          </select>
+
+          <label className="sm:ml-auto flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="hidden sm:inline">Ordenar por</span>
+            <select aria-label="Ordenar por" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className={selectClass}>
+              <option value="recent">Más recientes</option>
+              <option value="oldest">Más antiguos</option>
+              <option value="mileage">Kilometraje</option>
+              <option value="cost">Costo</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      {!loading && (
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {filteredServices.length === services.length
+            ? `${services.length} servicios`
+            : `${filteredServices.length} de ${services.length} servicios`}
+        </p>
+      )}
 
       {/* LISTA */}
       <div className="space-y-3">
         {loading &&
           Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={i}
-              className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
-            >
-              <div className="h-4 w-1/3 bg-gray-200 animate-pulse rounded mb-3" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {Array.from({ length: 5 }).map((__, j) => (
-                  <div
-                    key={j}
-                    className="h-4 bg-gray-200 animate-pulse rounded"
-                  />
-                ))}
-              </div>
+            <div key={i} className="rounded-2xl border border-border bg-card p-5 space-y-4">
+              <div className="h-4 w-24 rounded-full bg-muted animate-pulse" />
+              <div className="h-6 w-1/2 rounded bg-muted animate-pulse" />
+              <div className="h-16 rounded-xl bg-muted/70 animate-pulse" />
             </div>
           ))}
 
         {!loading &&
-          paginated.map((s) => (
-            <ServiceCard
-              key={s.id}
-              service={s}
-              onView={() => {
-                setSelectedService(s);
-                setViewOpen(true);
-              }}
-              onMain={() => handleMainAction(s)}
-            />
+          groups.map((g) => (
+            <section key={g.key} aria-label={g.label || undefined} className="space-y-3">
+              {g.label && (
+                <h3 className="sticky top-14 sm:top-16 z-10 -mx-1 flex items-baseline gap-2 bg-background/90 px-1 pt-2 pb-1 text-sm font-bold backdrop-blur-sm">
+                  {g.label}
+                  <span className="text-xs font-semibold text-muted-foreground tabular-nums">
+                    {g.items.length} {g.items.length === 1 ? "servicio" : "servicios"}
+                  </span>
+                </h3>
+              )}
+              {g.items.map((s) => (
+                <ServiceCard
+                  key={s.id}
+                  style={{ "--i": paginated.indexOf(s) }}
+                  service={s}
+                  onView={() => {
+                    setSelectedService(s);
+                    setViewOpen(true);
+                  }}
+                  onMain={() => handleMainAction(s)}
+                  onNotesSaved={refresh}
+                />
+              ))}
+            </section>
           ))}
 
         {!loading && filteredServices.length === 0 && (
-          <div className="text-center text-gray-500 py-12">
-            No se encontraron servicios. Prueba buscar por <b>placa</b>,{" "}
-            <b>cliente</b> o <b>teléfono</b>.
+          <div className="animate-fade rounded-2xl border border-dashed border-border bg-card p-10 text-center">
+            <p className="font-semibold">No se encontraron servicios</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Prueba buscar por placa, cliente o teléfono, o cambia los filtros.
+            </p>
           </div>
         )}
       </div>
 
       <Pagination page={page} totalPages={totalPages} onPage={setPage} />
-
-      {/* Filters Panel */}
-      <ServicesFiltersPanel
-        isOpen={isFiltersOpen}
-        onClose={() => setFiltersOpen(false)}
-        statusFilter={statusFilter}
-        setStatusFilter={setStatusFilter}
-        sortBy={sortBy}
-        setSortBy={setSortBy}
-        period={period}
-        setPeriod={setPeriod}
-      />
 
       {/* Modales */}
       <CompleteServiceModal
@@ -305,7 +374,7 @@ export default function ServicesPanel() {
           setCompleteOpen(false);
           setSelectedService(null);
         }}
-        onDone={async () => setServices((await getAllServices()) || [])}
+        onDone={refresh}
       />
       <EditServiceNotesModal
         isOpen={isNotesOpen}
@@ -314,7 +383,7 @@ export default function ServicesPanel() {
           setSelectedService(null);
         }}
         service={selectedService}
-        onSaved={async () => setServices((await getAllServices()) || [])}
+        onSaved={refresh}
       />
       <ViewServiceModal
         open={isViewOpen}
@@ -323,11 +392,7 @@ export default function ServicesPanel() {
           setViewOpen(false);
           setSelectedService(null);
         }}
-        onSaved={async () => {
-          try {
-            setServices((await getAllServices()) || []);
-          } catch {}
-        }}
+        onSaved={() => refresh().catch(() => {})}
         onRequestComplete={(svc) => {
           setViewOpen(false);
           setSelectedService(svc || selectedService);

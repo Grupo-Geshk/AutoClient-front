@@ -1,6 +1,8 @@
 // src/components/Services/CompleteServiceModal.jsx
 import { useEffect, useState } from "react";
-import { Dialog } from "@headlessui/react";
+import { CheckCircle2 } from "lucide-react";
+import Modal, { ModalField } from "@/components/ui/Modal";
+import { modalStyles } from "@/components/ui/modalStyles";
 import { completeService } from "@/api/services";
 import { getAllWorkers } from "@/api/worker";
 
@@ -68,155 +70,116 @@ export default function CompleteServiceModal({
   // Si ya está completado, no renderizamos
   if (service?.exitDate) return null;
 
+  const vehicleLabel = [service?.plateNumber, service?.serviceType].filter(Boolean).join(" · ");
+
   return (
-    <Dialog
-      open={!!open}
-      onClose={() => {}}
-      className="fixed inset-0 z-200 flex items-center justify-center"
-    >
-      <div
-        className="fixed inset-0 bg-black/30 backdrop-blur-sm"
-        aria-hidden="true"
-      />
-      <Dialog.Panel className="relative z-50 bg-white rounded-lg shadow-lg w-full max-w-xl p-6">
-        <div className="flex items-center justify-between mb-4">
-          <Dialog.Title className="text-xl font-bold">
-            Completar Servicio
-          </Dialog.Title>
-          <button
-            onClick={onClose}
-            className="text-2xl leading-none px-2 rounded hover:bg-gray-100"
-            aria-label="Cerrar"
-          >
-            &times;
-          </button>
-        </div>
-        {error && <div className="text-red-600 mb-2 text-sm">{error}</div>}
-
-        <div className="grid gap-4">
-          <div>
-            <label className="block text-sm font-medium">
-              Estado del vehículo
-            </label>
-            <input
-              name="vehicleState"
-              value={form.vehicleState}
-              onChange={handleChange}
-              className="w-full border rounded p-2"
-              placeholder="Estado actual del vehículo"
-              aria-label="Estado del vehículo"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium">
-              Observaciones finales
-            </label>
-            <textarea
-              name="finalObservations"
-              value={form.finalObservations}
-              onChange={handleChange}
-              className="w-full border rounded p-2"
-              placeholder="Notas adicionales del mecánico"
-              aria-label="Observaciones finales"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium">
-              Próximo servicio
-            </label>
-            <input
-              type="date"
-              name="nextServiceDate"
-              value={
-                form.nextServiceDate ? form.nextServiceDate.split("T")[0] : ""
-              }
-              onChange={(e) => {
-                const val = e.target.value;
-                setForm((p) => ({
-                  ...p,
-                  nextServiceDate: val
-                    ? new Date(val + "T00:00:00Z").toISOString()
-                    : null,
-                }));
-              }}
-              className="w-full border rounded p-2"
-              aria-label="Fecha del próximo servicio"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium">
-              Kilometraje objetivo para la próxima visita
-            </label>
-            <input
-              type="number"
-              name="nextServiceMileageTarget"
-              value={form.nextServiceMileageTarget}
-              onChange={(e) =>
-                setForm((p) => ({
-                  ...p,
-                  nextServiceMileageTarget: e.target.value,
-                }))
-              }
-              className="w-full border rounded p-2"
-              placeholder="Dejar vacío para guardar “—”"
-              min="0"
-              aria-label="Kilometraje objetivo"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium">Costo</label>
-            <input
-              type="number"
-              name="cost"
-              value={form.cost}
-              onChange={handleChange}
-              className="w-full border rounded p-2"
-              min="0"
-              aria-label="Costo del servicio"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium">Entregado por</label>
-            <select
-              name="deliveredBy"
-              value={form.deliveredBy}
-              onChange={handleChange}
-              className="w-full border rounded p-2"
-              aria-label="Trabajador que entrega"
-            >
-              {(workers || []).map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded bg-gray-300 hover:bg-gray-400"
-            disabled={loading}
-          >
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      closeOnBackdrop={false}
+      title="Completar servicio"
+      description={vehicleLabel || undefined}
+      footer={
+        <>
+          <button onClick={onClose} className={modalStyles.secondary} disabled={loading}>
             Cancelar
           </button>
           <button
             onClick={handleSubmit}
-            className="px-4 py-2 rounded bg-green-600 text-white hover:bg-green-700"
+            className={`${modalStyles.primary} bg-emerald-600 hover:bg-emerald-700`}
             disabled={loading}
             aria-label="Confirmar completar servicio"
             title="Completar servicio"
           >
-            {loading ? "Guardando..." : "Completar"}
+            <CheckCircle2 size={16} />
+            {loading ? "Guardando…" : "Completar"}
           </button>
+        </>
+      }
+    >
+      {error && (
+        <div role="alert" className="animate-fade mb-4 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          {error}
         </div>
-      </Dialog.Panel>
-    </Dialog>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ModalField label="Estado del vehículo" className="sm:col-span-2">
+          <input
+            name="vehicleState"
+            value={form.vehicleState}
+            onChange={handleChange}
+            className={modalStyles.input}
+            placeholder="Estado actual del vehículo"
+          />
+        </ModalField>
+
+        <ModalField label="Observaciones finales" className="sm:col-span-2">
+          <textarea
+            name="finalObservations"
+            value={form.finalObservations}
+            onChange={handleChange}
+            rows={3}
+            className={modalStyles.textarea}
+            placeholder="Notas adicionales del mecánico"
+          />
+        </ModalField>
+
+        <ModalField label="Próximo servicio">
+          <input
+            type="date"
+            name="nextServiceDate"
+            value={form.nextServiceDate ? form.nextServiceDate.split("T")[0] : ""}
+            onChange={(e) => {
+              const val = e.target.value;
+              setForm((p) => ({
+                ...p,
+                nextServiceDate: val ? new Date(val + "T00:00:00Z").toISOString() : null,
+              }));
+            }}
+            className={modalStyles.input}
+          />
+        </ModalField>
+
+        <ModalField label="Km objetivo próxima visita" hint="Déjalo vacío si no aplica.">
+          <input
+            type="number"
+            inputMode="numeric"
+            name="nextServiceMileageTarget"
+            value={form.nextServiceMileageTarget}
+            onChange={(e) => setForm((p) => ({ ...p, nextServiceMileageTarget: e.target.value }))}
+            className={modalStyles.input}
+            placeholder="Ej. 85000"
+            min="0"
+          />
+        </ModalField>
+
+        <ModalField label="Costo">
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              name="cost"
+              value={form.cost}
+              onChange={handleChange}
+              className={`${modalStyles.input} pl-7`}
+              min="0"
+            />
+          </div>
+        </ModalField>
+
+        <ModalField label="Entregado por">
+          <select name="deliveredBy" value={form.deliveredBy} onChange={handleChange} className={modalStyles.input}>
+            {(workers || []).map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+        </ModalField>
+      </div>
+    </Modal>
   );
 }
