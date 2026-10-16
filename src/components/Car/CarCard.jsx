@@ -12,6 +12,104 @@ const fmtKm = (n) => Number(n).toLocaleString("es-PA");
 const formatMonth = (d) =>
   new Date(d).toLocaleDateString("es-PA", { month: "short", year: "numeric", timeZone: "UTC" }).replace(".", "");
 
+// Columnas de la vista Lista: el encabezado y las filas comparten la rejilla.
+export const CAR_ROW_GRID =
+  "sm:grid sm:grid-cols-[2.75rem_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_7rem] sm:gap-4";
+
+export function CarListHeader() {
+  return (
+    <div
+      className={`hidden ${CAR_ROW_GRID} items-center border-b border-border bg-muted/40 px-4 py-2.5 text-xs font-semibold text-muted-foreground`}
+    >
+      <span />
+      <span>Vehículo</span>
+      <span>Propietario</span>
+      <span>Kilometraje</span>
+      <span>Último servicio</span>
+      <span>Próxima revisión</span>
+      <span className="text-right">Estado</span>
+    </div>
+  );
+}
+
+function StatusPill({ pendingServices }) {
+  if (!(pendingServices > 0)) return <span className="hidden text-xs text-muted-foreground sm:inline">Sin pendientes</span>;
+  return (
+    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-600/20">
+      {pendingServices === 1 ? "En taller" : `${pendingServices} pendientes`}
+    </span>
+  );
+}
+
+// Fila de la vista Lista: mismos datos que la tarjeta, en una línea.
+export function CarRow({ vehicle, onClick, style }) {
+  const { plateNumber, year, imageUrl, clientName, lastMileage, lastServiceDate, pendingServices } = vehicle;
+  const brand = formatVehicleText(vehicle.brand);
+  const model = formatVehicleText(vehicle.model);
+  const [imgFailed, setImgFailed] = useState(false);
+  const overdue = vehicle.nextServiceDate && isOverdue(vehicle);
+
+  return (
+    <li style={style} className="animate-enter">
+      <button
+        type="button"
+        onClick={onClick}
+        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 ${CAR_ROW_GRID}`}
+      >
+        <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground/50">
+          {imageUrl && !imgFailed ? (
+            <img
+              src={imageUrl}
+              alt=""
+              className="h-full w-full object-cover"
+              loading="lazy"
+              decoding="async"
+              onError={() => setImgFailed(true)}
+            />
+          ) : (
+            <CarIcon size={20} strokeWidth={1.5} />
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="font-display text-base font-bold tracking-wider">{plateNumber}</div>
+          <div className="truncate text-sm text-muted-foreground">{[brand, model, year].filter(Boolean).join(" ")}</div>
+          {/* Móvil: el propietario va debajo en vez de en su columna */}
+          <div className="truncate text-xs text-muted-foreground sm:hidden">{clientName || "Sin propietario"}</div>
+        </div>
+
+        <div className="hidden truncate text-sm sm:block">{clientName || <Empty>Sin propietario</Empty>}</div>
+        <div className="hidden text-sm tabular-nums sm:block">
+          {lastMileage != null ? `${fmtKm(lastMileage)} km` : <Empty />}
+        </div>
+        <div className="hidden text-sm tabular-nums sm:block">
+          {lastServiceDate ? formatDate(lastServiceDate) : <Empty>Sin servicios</Empty>}
+        </div>
+        <div
+          className={`hidden text-sm sm:block ${overdue ? "font-semibold text-destructive" : vehicle.nextServiceDate ? "font-medium text-brand" : ""}`}
+        >
+          {vehicle.nextServiceDate ? (
+            <>
+              {formatMonth(vehicle.nextServiceDate)}
+              {overdue && <span className="block text-xs font-medium">Vencida</span>}
+            </>
+          ) : (
+            <Empty />
+          )}
+        </div>
+
+        <div className="shrink-0 text-right">
+          <StatusPill pendingServices={pendingServices} />
+        </div>
+      </button>
+    </li>
+  );
+}
+
+function Empty({ children = "Sin registrar" }) {
+  return <span className="text-muted-foreground">{children}</span>;
+}
+
 // Tarjeta del listado de autos. Los datos del propietario y del último
 // servicio vienen ya en GET /vehicles/vehicles (antes se pedía cada cliente
 // por separado desde aquí).

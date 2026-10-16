@@ -7,9 +7,11 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Search, X, Plus, SlidersHorizontal } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { modalStyles } from "@/components/ui/modalStyles";
-import CarCard from "@/components/Car/CarCard";
+import CarCard, { CarRow, CarListHeader } from "@/components/Car/CarCard";
+import ViewToggle from "@/components/ui/ViewToggle";
+import { useViewMode } from "@/components/ui/useViewMode";
 import Pagination from "@/components/ui/Pagination";
-import { CardGridSkeleton } from "@/components/ui/Skeletons";
+import { CardGridSkeleton, ListSkeleton } from "@/components/ui/Skeletons";
 import { getVehicles } from "@/api/vehicles";
 import AddVehicleModal from "@/components/Car/AddVehicleModal";
 import { formatVehicleText, normalizeVehicleText } from "@/utils/vehicleText";
@@ -76,6 +78,7 @@ export default function Car() {
   const [addModalOpen, setAddModalOpen] = useState(() => params.get("nuevo") === "1");
   // Móvil: los filtros viven en una hoja inferior para no apilar 7 controles
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [view, setView] = useViewMode("autos");
 
   const q = params.get("q") || "";
   const brand = normalizeVehicleText(params.get("marca"));
@@ -399,6 +402,7 @@ export default function Car() {
               </span>
             )}
           </button>
+          <ViewToggle value={view} onChange={setView} compact className="sm:hidden" />
         </div>
 
         {/* Desktop: dos grupos, qué auto y en qué estado */}
@@ -406,7 +410,10 @@ export default function Car() {
           <div className="flex flex-wrap items-center gap-2">{vehicleFields(false)}</div>
           <div className="flex flex-wrap items-center gap-2">
             {statusFields(false)}
-            <div className="ml-auto">{sortField(false)}</div>
+            <div className="ml-auto flex items-center gap-2">
+              {sortField(false)}
+              <ViewToggle value={view} onChange={setView} />
+            </div>
           </div>
         </div>
 
@@ -473,7 +480,7 @@ export default function Car() {
 
       {/* Listado */}
       {loading ? (
-        <CardGridSkeleton />
+        view === "list" ? <ListSkeleton /> : <CardGridSkeleton />
       ) : error ? (
         <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-3">
           <p className="text-sm text-muted-foreground">{error}</p>
@@ -489,16 +496,32 @@ export default function Car() {
         </div>
       ) : (
         <>
-          <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
-            {paginated.map((vehicle, i) => (
-              <CarCard
-                key={vehicle.id}
-                style={{ "--i": i }}
-                vehicle={vehicle}
-                onClick={() => navigate(`/${subdomain}/autos/${vehicle.id}`)}
-              />
-            ))}
-          </div>
+          {view === "list" ? (
+            <div className="overflow-hidden rounded-2xl border border-border bg-card">
+              <CarListHeader />
+              <ul className="divide-y divide-border">
+                {paginated.map((vehicle, i) => (
+                  <CarRow
+                    key={vehicle.id}
+                    style={{ "--i": i }}
+                    vehicle={vehicle}
+                    onClick={() => navigate(`/${subdomain}/autos/${vehicle.id}`)}
+                  />
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
+              {paginated.map((vehicle, i) => (
+                <CarCard
+                  key={vehicle.id}
+                  style={{ "--i": i }}
+                  vehicle={vehicle}
+                  onClick={() => navigate(`/${subdomain}/autos/${vehicle.id}`)}
+                />
+              ))}
+            </div>
+          )}
 
           <Pagination
             page={currentPage}

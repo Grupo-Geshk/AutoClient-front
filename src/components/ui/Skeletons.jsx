@@ -23,6 +23,24 @@ export function CardGridSkeleton({ count = 8 }) {
   );
 }
 
+/** Filas de la vista Lista (Autos, Clientes, Servicios). */
+export function ListSkeleton({ rows = 8 }) {
+  return (
+    <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card" aria-busy="true" aria-label="Cargando">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex items-center gap-3 px-4 py-3">
+          <div className="h-10 w-10 shrink-0 rounded-lg bg-muted animate-pulse" />
+          <div className="flex-1 space-y-2">
+            <div className={`${bar} h-4 w-40`} />
+            <div className={`${bar} h-3 w-56 max-w-full`} />
+          </div>
+          <div className={`${bar} hidden h-4 w-24 sm:block`} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Tabla (Facturas, Cotizaciones). */
 export function TableSkeleton({ rows = 6, cols = 5 }) {
   return (

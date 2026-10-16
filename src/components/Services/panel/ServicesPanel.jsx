@@ -6,6 +6,9 @@ import { saveAs } from "file-saver";
 import { getAllServices } from "@/api/services";
 
 import ServiceCard from "./ServiceCard";
+import ServiceRow, { ServiceListHeader } from "./ServiceRow";
+import ViewToggle from "@/components/ui/ViewToggle";
+import { useViewMode } from "@/components/ui/useViewMode";
 import Pagination from "@/components/ui/Pagination";
 
 import CompleteServiceModal from "../modals/CompleteServiceModal";
@@ -80,6 +83,7 @@ export default function ServicesPanel() {
   const [isCompleteOpen, setCompleteOpen] = useState(false);
   const [isNotesOpen, setNotesOpen] = useState(false);
   const [isViewOpen, setViewOpen] = useState(false);
+  const [view, setView] = useViewMode("servicios");
 
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 9;
@@ -296,6 +300,7 @@ export default function ServicesPanel() {
             <option value="thisMonth">Este mes</option>
           </select>
 
+          <ViewToggle value={view} onChange={setView} compact className="ml-auto sm:hidden" />
           <label className="sm:ml-auto flex items-center gap-2 text-sm text-muted-foreground">
             <span className="hidden sm:inline">Ordenar por</span>
             <select aria-label="Ordenar por" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className={selectClass}>
@@ -305,6 +310,7 @@ export default function ServicesPanel() {
               <option value="cost">Costo</option>
             </select>
           </label>
+          <ViewToggle value={view} onChange={setView} className="hidden sm:inline-flex" />
         </div>
       </section>
 
@@ -338,19 +344,39 @@ export default function ServicesPanel() {
                   </span>
                 </h3>
               )}
-              {g.items.map((s) => (
-                <ServiceCard
-                  key={s.id}
-                  style={{ "--i": paginated.indexOf(s) }}
-                  service={s}
-                  onView={() => {
-                    setSelectedService(s);
-                    setViewOpen(true);
-                  }}
-                  onMain={() => handleMainAction(s)}
-                  onNotesSaved={refresh}
-                />
-              ))}
+              {view === "list" ? (
+                <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                  <ServiceListHeader />
+                  <ul className="divide-y divide-border">
+                    {g.items.map((s) => (
+                      <ServiceRow
+                        key={s.id}
+                        style={{ "--i": paginated.indexOf(s) }}
+                        service={s}
+                        onView={() => {
+                          setSelectedService(s);
+                          setViewOpen(true);
+                        }}
+                        onMain={() => handleMainAction(s)}
+                      />
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                g.items.map((s) => (
+                  <ServiceCard
+                    key={s.id}
+                    style={{ "--i": paginated.indexOf(s) }}
+                    service={s}
+                    onView={() => {
+                      setSelectedService(s);
+                      setViewOpen(true);
+                    }}
+                    onMain={() => handleMainAction(s)}
+                    onNotesSaved={refresh}
+                  />
+                ))
+              )}
             </section>
           ))}
 

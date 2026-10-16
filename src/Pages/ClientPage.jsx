@@ -4,7 +4,9 @@ import { useSearchParams } from "react-router-dom";
 import { Search, X, Plus } from "lucide-react";
 import Pagination from "@/components/ui/Pagination";
 import { getClients } from "@/api/clients";
-import ClientCard from "@/components/Clients/ClientCard";
+import ClientCard, { ClientRow, ClientListHeader } from "@/components/Clients/ClientCard";
+import ViewToggle from "@/components/ui/ViewToggle";
+import { useViewMode } from "@/components/ui/useViewMode";
 import AddClientModal from "@/components/Clients/AddClientModal";
 
 export default function ClientPage() {
@@ -15,6 +17,7 @@ export default function ClientPage() {
   // ?nuevo=1 (acción rápida desde Inicio) abre el alta directamente
   const [addModalOpen, setAddModalOpen] = useState(() => searchParams.get("nuevo") === "1");
   const debounceRef = useRef(null);
+  const [view, setView] = useViewMode("clientes");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 9;
   const fetchClients = async (q = "") => {
@@ -123,6 +126,7 @@ export default function ClientPage() {
               </button>
             )}
           </div>
+          <ViewToggle value={view} onChange={setView} className="hidden sm:inline-flex self-center" />
           <button
             className="pressable shrink-0 inline-flex items-center justify-center gap-2 h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand/90"
             onClick={() => setAddModalOpen(true)}
@@ -132,7 +136,8 @@ export default function ClientPage() {
         </div>
       </section>
 
-      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
+      <div className="mb-3 flex items-center justify-between gap-3">
+      <p className="text-sm text-muted-foreground" aria-live="polite">
         {loading ? (
           <span className="animate-pulse">Buscando…</span>
         ) : (
@@ -142,18 +147,33 @@ export default function ClientPage() {
           </>
         )}
       </p>
-
-      {/* grid de resultados */}
-      <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
-        {paginated.map((c, i) => (
-          <ClientCard
-            key={c.id}
-            client={c}
-            style={{ "--i": i }}
-            onReloadClients={() => fetchClients(search)}
-          />
-        ))}
+        {/* Móvil: el selector va junto al conteo para no apilarlo en la barra */}
+        <ViewToggle value={view} onChange={setView} compact className="sm:hidden" />
       </div>
+
+      {view === "list" ? (
+        paginated.length > 0 && (
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <ClientListHeader />
+            <ul className="divide-y divide-border">
+              {paginated.map((c, i) => (
+                <ClientRow key={c.id} client={c} style={{ "--i": i }} onReloadClients={() => fetchClients(search)} />
+              ))}
+            </ul>
+          </div>
+        )
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
+          {paginated.map((c, i) => (
+            <ClientCard
+              key={c.id}
+              client={c}
+              style={{ "--i": i }}
+              onReloadClients={() => fetchClients(search)}
+            />
+          ))}
+        </div>
+      )}
       {!loading && clients.length === 0 && (
         <div className="animate-fade rounded-2xl border border-dashed border-border bg-card p-10 text-center">
           <p className="font-semibold">No se encontraron clientes</p>
